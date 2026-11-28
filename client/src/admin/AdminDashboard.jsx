@@ -1533,7 +1533,4 @@ async function handleViewPassportPhoto(applicationId) {
     </main>
   )
 }
-
 export default AdminDashboard
-
-

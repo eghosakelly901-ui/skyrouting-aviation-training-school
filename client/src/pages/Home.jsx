@@ -25,10 +25,9 @@ function Home() {
             </a>
 
             <a href="/admissions/apply" className="secondary-button">
- 		 Apply for Admission
-	</a>
+              Apply for Admission
+            </a>
           </div>
-
           <p className="hero-tagline">
             TRAIN • PREPARE • TAKE OFF
           </p>
