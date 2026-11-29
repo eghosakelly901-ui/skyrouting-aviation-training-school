@@ -372,6 +372,102 @@
   overflow-wrap: anywhere;
 }
 
+.admin-enquiry-reply {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #e5eaf0;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.admin-enquiry-reply h3 {
+  margin: 0 0 16px;
+  color: #102747;
+  font-size: 19px;
+}
+
+.admin-reply-history {
+  margin-bottom: 22px;
+}
+
+.admin-reply-history h4 {
+  color: #2475A5;
+  margin-bottom: 12px;
+}
+
+.admin-reply-item {
+  margin-bottom: 14px;
+  padding: 15px;
+  border-radius: 8px;
+  background: #f4f7fa;
+  overflow-wrap: anywhere;
+}
+
+.admin-reply-item p {
+  color: #536478;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.admin-reply-item strong {
+  color: #26384c;
+}
+
+.admin-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-reply-form label {
+  color: #26384c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.admin-reply-form input,
+.admin-reply-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #d7e0e9;
+  border-radius: 7px;
+  color: #26384c;
+  font: inherit;
+}
+
+.admin-reply-form textarea {
+  resize: vertical;
+  min-height: 130px;
+}
+
+.admin-reply-form button,
+.admin-reply-item button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 7px;
+  background: #102747;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-reply-form button:disabled,
+.admin-reply-item button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-reply-error {
+  color: #b42318;
+  font-size: 13px;
+}
+
+.admin-reply-notice {
+  color: #187044;
+  font-size: 13px;
+}
+
 @media (max-width: 480px) {
   .admin-message-modal {
     padding: 20px;

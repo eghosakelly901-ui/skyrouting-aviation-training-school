@@ -26,6 +26,8 @@ const bankTransferPaymentsRouter = require('./routes/bankTransferPayments')
 const admissionPassportPhotosRouter = require('./routes/admissionPassportPhotos')
 const adminPaidApplicationsRouter = require('./routes/adminPaidApplications')
 const adminBankTransferPaymentsRouter = require('./routes/adminBankTransferPayments')
+const adminEnquiryRepliesRouter =
+  require('./routes/adminEnquiryReplies')
 
 const app = express()
 
@@ -120,6 +122,7 @@ app.use(
   '/api/admin/bank-transfer-payments',
   adminBankTransferPaymentsRouter
 )
+app.use('/api/admin/enquiries', adminEnquiryRepliesRouter)
 
 // Backend and database health check
 app.get('/api/health', async (req, res) => {

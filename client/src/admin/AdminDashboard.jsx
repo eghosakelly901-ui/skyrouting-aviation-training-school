@@ -40,6 +40,14 @@ const [admissionNotificationCopyStatus, setAdmissionNotificationCopyStatus] = us
   const [loggingOut, setLoggingOut] = useState(false)
   const [updatingId, setUpdatingId] = useState(null)
   const [selectedEnquiry, setSelectedEnquiry] = useState(null)
+  const [enquiryReplies, setEnquiryReplies] = useState([])
+const [repliesLoading, setRepliesLoading] = useState(false)
+const [replySubject, setReplySubject] = useState('')
+const [replyMessage, setReplyMessage] = useState('')
+const [replySaving, setReplySaving] = useState(false)
+const [replySendingId, setReplySendingId] = useState(null)
+const [replyError, setReplyError] = useState('')
+const [replyNotice, setReplyNotice] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 const [statusFilter, setStatusFilter] = useState('all')
 const [courseFilter, setCourseFilter] = useState('all')
@@ -134,7 +142,65 @@ const [courseFilter, setCourseFilter] = useState('all')
       active = false
     }
   }, [navigate])
+
+
+  useEffect(() => {
+    if (!selectedEnquiry) return
+
+    let active = true
+
+    async function loadEnquiryReplies() {
+      setRepliesLoading(true)
+      setReplyError('')
+      setReplyNotice('')
+      setReplySubject(
+        `Re: Admission Enquiry #${selectedEnquiry.id} - Skyrouting Aviation Training School`
+      )
+      setReplyMessage('')
+
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/admin/enquiries/${selectedEnquiry.id}/replies`,
+          { credentials: 'include' }
+        )
+
+        if (response.status === 401) {
+          navigate('/admin/login', { replace: true })
+          return
+        }
+
+        const result = await response.json()
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || 'Unable to load enquiry reply history.'
+          )
+        }
+
+        if (active) {
+          setEnquiryReplies(result.data || [])
+        }
+      } catch (err) {
+        if (active) {
+          setReplyError(err.message)
+        }
+
+      } finally {
+        if (active) {
+          setRepliesLoading(false)
+        }
+      }
+    }
+
+    loadEnquiryReplies()
+
+    return () => {
+      active = false
+    }
+  }, [selectedEnquiry, navigate])
+
   async function handleRefresh() {
+
     setRefreshing(true)
     setError('')
 
@@ -382,6 +448,192 @@ const [courseFilter, setCourseFilter] = useState('all')
       setError(err.message || 'Enquiry archiving failed.')
     } finally {
       setUpdatingId(null)
+    }
+  }
+
+  async function handleSaveEnquiryReply() {
+    if (!selectedEnquiry) return
+
+    setReplySaving(true)
+    setReplyError('')
+    setReplyNotice('')
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/enquiries/${selectedEnquiry.id}/replies`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            subject: replySubject,
+            message: replyMessage,
+          }),
+        }
+      )
+
+      const result = await response.json()
+
+      if (response.status === 401) {
+        navigate('/admin/login', { replace: true })
+        return
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || 'Unable to save reply draft.'
+        )
+      }
+
+      setEnquiryReplies((current) => [
+        result.data,
+        ...current,
+      ])
+
+      setReplyMessage('')
+      setReplyNotice(
+        'Reply draft saved successfully. No email has been sent.'
+      )
+    } catch (err) {
+      setReplyError(err.message)
+    } finally {
+      setReplySaving(false)
+    }
+  }
+
+  async function handleSendEnquiryReply(replyId) {
+    if (!selectedEnquiry) return
+
+    if (
+      !window.confirm(
+        'Send this reply to the applicant now? This action may send a real email.'
+      )
+    ) return
+
+    const enquiryId = selectedEnquiry.id
+
+    setReplySendingId(String(replyId))
+    setReplyError('')
+    setReplyNotice('')
+
+    async function refreshReplyHistory() {
+      const historyResponse = await fetch(
+        `${API_BASE_URL}/api/admin/enquiries/${enquiryId}/replies`,
+        { credentials: 'include' }
+      )
+
+      if (historyResponse.status === 401) {
+        navigate('/admin/login', { replace: true })
+        return
+      }
+
+      const historyResult = await historyResponse.json()
+
+      if (!historyResponse.ok) {
+        throw new Error(
+          historyResult.message || 'Unable to refresh reply history.'
+        )
+      }
+
+      setEnquiryReplies(historyResult.data || [])
+    }
+
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/enquiries/${enquiryId}/replies/${replyId}/send`,
+        {
+          method: 'POST',
+          credentials: 'include',
+        }
+      )
+
+      const result = await response.json().catch(() => null)
+
+      if (response.status === 401) {
+        navigate('/admin/login', { replace: true })
+        return
+      }
+
+      if (!response.ok) {
+        const deliveryStatus = result?.deliveryStatus || 'unknown'
+
+        setEnquiryReplies((current) =>
+          current.map((reply) =>
+            String(reply.id) === String(replyId)
+              ? {
+                  ...reply,
+                  delivery_status: deliveryStatus,
+                  error_message: result?.message || null,
+                }
+              : reply
+          )
+        )
+
+        try {
+          await refreshReplyHistory()
+        } catch (refreshError) {
+          console.error(
+            'Unable to refresh enquiry reply history:',
+            refreshError.message
+          )
+        }
+
+        setReplyError(
+          result?.message || 'Unable to send enquiry reply.'
+        )
+        return
+      }
+
+      if (result?.data) {
+        setEnquiryReplies((current) =>
+          current.map((reply) =>
+            String(reply.id) === String(replyId)
+              ? { ...reply, ...result.data }
+              : reply
+          )
+        )
+      }
+
+      setReplyNotice(
+        result?.message || 'The email request was accepted.'
+      )
+
+      try {
+        await refreshReplyHistory()
+      } catch (refreshError) {
+        console.error(
+          'Unable to refresh enquiry reply history:',
+          refreshError.message
+        )
+        setReplyError(
+          'The send result was received, but reply history could not be refreshed.'
+        )
+      }
+    } catch {
+      setEnquiryReplies((current) =>
+        current.map((reply) =>
+          String(reply.id) === String(replyId)
+            ? { ...reply, delivery_status: 'unknown' }
+            : reply
+        )
+      )
+
+      try {
+        await refreshReplyHistory()
+      } catch (refreshError) {
+        console.error(
+          'Unable to verify the reply sending status:',
+          refreshError.message
+        )
+      }
+
+      setReplyError(
+        'The connection was interrupted. The email outcome may be uncertain. Check the sender account Sent Items before trying again.'
+      )
+    } finally {
+      setReplySendingId(null)
     }
   }
   async function handleViewApplication(application) {
@@ -1232,8 +1484,134 @@ async function handleViewPassportPhoto(applicationId) {
                 <strong>Applicant's Message</strong>
 
                 <p>{selectedEnquiry.message}</p>
+
               </div>
             </div>
+
+            <div className="admin-enquiry-reply">
+              <h3>Reply to Applicant</h3>
+
+              {repliesLoading && (
+                <p>Loading reply history...</p>
+              )}
+
+              {replyError && (
+                <p className="admin-reply-error" role="alert">
+                  {replyError}
+                </p>
+              )}
+
+              {replyNotice && (
+                <p className="admin-reply-notice" role="status">
+                  {replyNotice}
+                </p>
+              )}
+
+              {!repliesLoading && (
+                <div className="admin-reply-history">
+                  <h4>Reply History</h4>
+
+                  {enquiryReplies.length === 0 ? (
+                    <p>No replies have been saved for this enquiry.</p>
+                  ) : (
+                    enquiryReplies.map((reply) => (
+                      <div
+                        className="admin-reply-item"
+                        key={reply.id}
+                      >
+                        <p>
+                          <strong>Subject:</strong> {reply.subject}
+                        </p>
+
+                        <p>
+                          <strong>Recipient:</strong>{' '}
+                          {reply.recipient_email}
+                        </p>
+
+                        <p>
+                          <strong>Status:</strong>{' '}
+                          {reply.delivery_status === 'accepted'
+  ? 'Accepted by Microsoft Graph - delivery not confirmed'
+  : reply.delivery_status === 'failed'
+    ? 'Sending failed - draft retained; retry is available'
+    : reply.delivery_status === 'sending'
+      ? 'Sending in progress or interrupted - check Sent Items before retrying'
+      : reply.delivery_status === 'unknown'
+        ? 'Send outcome uncertain - check Sent Items before retrying'
+        : 'Saved draft - not sent'}
+                        </p>
+
+                        <p>
+                          <strong>Date:</strong>{' '}
+                          {new Date(reply.created_at).toLocaleString()}
+                        </p>
+
+                        <p>{reply.message}</p>
+
+                        {['pending', 'failed'].includes(reply.delivery_status) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSendEnquiryReply(reply.id)
+                            }
+                            disabled={replySendingId !== null}
+                          >
+                            {replySendingId === String(reply.id)
+                              ? 'Sending...'
+                              : 'Send Reply'}
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              <div className="admin-reply-form">
+                <label htmlFor="enquiry-reply-subject">
+                  Email Subject
+                </label>
+
+                <input
+                  id="enquiry-reply-subject"
+                  type="text"
+                  value={replySubject}
+                  onChange={(event) =>
+                    setReplySubject(event.target.value)
+                  }
+                  maxLength={255}
+                  required
+                />
+
+                <label htmlFor="enquiry-reply-message">
+                  Your Reply
+                </label>
+
+                <textarea
+                  id="enquiry-reply-message"
+                  value={replyMessage}
+                  onChange={(event) =>
+                    setReplyMessage(event.target.value)
+                  }
+                  rows={6}
+                  maxLength={8000}
+                  required
+                />
+
+                <button
+                  type="button"
+                  onClick={handleSaveEnquiryReply}
+                  disabled={
+                    replySaving ||
+                    !replySubject.trim() ||
+                    !replyMessage.trim()
+                  }
+                >
+                  {replySaving ? 'Saving...' : 'Save Reply Draft'}
+                </button>
+              </div>
+            </div>
+
           <div className="admin-modal-actions">
   <button
     type="button"
