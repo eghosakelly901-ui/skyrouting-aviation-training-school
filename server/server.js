@@ -1,4 +1,4 @@
-﻿require('dotenv').config()
+require('dotenv').config()
 const {
   randomBytes,
   createHash,
@@ -48,8 +48,13 @@ app.use(
 
 const PORT = process.env.PORT || 4000
 
-const CLIENT_ORIGIN =
-  process.env.CLIENT_ORIGIN || 'http://localhost:5173'
+const CLIENT_ORIGINS = (process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean)
+  .map((origin) => new URL(origin).origin)
+
+const allowedClientOrigins = new Set(CLIENT_ORIGINS)
 
 const allowedCourses = new Set([
   'flight-dispatch',
@@ -64,7 +69,18 @@ const allowedCourses = new Set([
 ])
 
 app.use(cors({
-  origin: CLIENT_ORIGIN,
+  origin: (origin, callback) => {
+    if (!origin) {
+      return callback(null, true)
+    }
+
+    try {
+      const normalizedOrigin = new URL(origin).origin
+      return callback(null, allowedClientOrigins.has(normalizedOrigin))
+    } catch {
+      return callback(null, false)
+    }
+  },
   credentials: true,
 }))
 
@@ -72,7 +88,7 @@ app.use(express.json({ limit: '10kb' }))
 
 // ADMIN CSRF ORIGIN VALIDATION
 // Protect administrator state-changing requests.
-const trustedClientOrigin = new URL(CLIENT_ORIGIN).origin
+
 
 const adminMutationMethods = new Set([
   'POST',
@@ -104,7 +120,7 @@ app.use('/api/admin', (req, res, next) => {
     })
   }
 
-  if (normalizedOrigin !== trustedClientOrigin) {
+  if (!allowedClientOrigins.has(normalizedOrigin)) {
     return res.status(403).json({
       message: 'This request origin is not authorized.',
     })
