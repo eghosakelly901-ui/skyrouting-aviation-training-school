@@ -47,7 +47,6 @@ const [repliesLoading, setRepliesLoading] = useState(false)
 const [replySubject, setReplySubject] = useState('')
 const [replyMessage, setReplyMessage] = useState('')
 const [replySaving, setReplySaving] = useState(false)
-const [replySendingId, setReplySendingId] = useState(null)
 const [replyError, setReplyError] = useState('')
 const [replyNotice, setReplyNotice] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
@@ -505,139 +504,22 @@ const [courseFilter, setCourseFilter] = useState('all')
     }
   }
 
-  async function handleSendEnquiryReply(replyId) {
-    if (!selectedEnquiry) return
+  function openEnquiryReplyInOutlook(recipient, subject, message) {
+    const composeUrl = new URL(
+      'https://outlook.office.com/mail/deeplink/compose'
+    )
 
-    if (
-      !window.confirm(
-        'Send this reply to the applicant now? This action may send a real email.'
-      )
-    ) return
+    composeUrl.searchParams.set('to', recipient)
+    composeUrl.searchParams.set('subject', subject)
+    composeUrl.searchParams.set('body', message)
 
-    const enquiryId = selectedEnquiry.id
-
-    setReplySendingId(String(replyId))
-    setReplyError('')
-    setReplyNotice('')
-
-    async function refreshReplyHistory() {
-      const historyResponse = await fetch(
-        `${API_BASE_URL}/api/admin/enquiries/${enquiryId}/replies`,
-        { credentials: 'include' }
-      )
-
-      if (historyResponse.status === 401) {
-        navigate('/admin/login', { replace: true })
-        return
-      }
-
-      const historyResult = await historyResponse.json()
-
-      if (!historyResponse.ok) {
-        throw new Error(
-          historyResult.message || 'Unable to refresh reply history.'
-        )
-      }
-
-      setEnquiryReplies(historyResult.data || [])
-    }
-
-    try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/admin/enquiries/${enquiryId}/replies/${replyId}/send`,
-        {
-          method: 'POST',
-          credentials: 'include',
-        }
-      )
-
-      const result = await response.json().catch(() => null)
-
-      if (response.status === 401) {
-        navigate('/admin/login', { replace: true })
-        return
-      }
-
-      if (!response.ok) {
-        const deliveryStatus = result?.deliveryStatus || 'unknown'
-
-        setEnquiryReplies((current) =>
-          current.map((reply) =>
-            String(reply.id) === String(replyId)
-              ? {
-                  ...reply,
-                  delivery_status: deliveryStatus,
-                  error_message: result?.message || null,
-                }
-              : reply
-          )
-        )
-
-        try {
-          await refreshReplyHistory()
-        } catch (refreshError) {
-          console.error(
-            'Unable to refresh enquiry reply history:',
-            refreshError.message
-          )
-        }
-
-        setReplyError(
-          result?.message || 'Unable to send enquiry reply.'
-        )
-        return
-      }
-
-      if (result?.data) {
-        setEnquiryReplies((current) =>
-          current.map((reply) =>
-            String(reply.id) === String(replyId)
-              ? { ...reply, ...result.data }
-              : reply
-          )
-        )
-      }
-
-      setReplyNotice(
-        result?.message || 'The email request was accepted.'
-      )
-
-      try {
-        await refreshReplyHistory()
-      } catch (refreshError) {
-        console.error(
-          'Unable to refresh enquiry reply history:',
-          refreshError.message
-        )
-        setReplyError(
-          'The send result was received, but reply history could not be refreshed.'
-        )
-      }
-    } catch {
-      setEnquiryReplies((current) =>
-        current.map((reply) =>
-          String(reply.id) === String(replyId)
-            ? { ...reply, delivery_status: 'unknown' }
-            : reply
-        )
-      )
-
-      try {
-        await refreshReplyHistory()
-      } catch (refreshError) {
-        console.error(
-          'Unable to verify the reply sending status:',
-          refreshError.message
-        )
-      }
-
-      setReplyError(
-        'The connection was interrupted. The email outcome may be uncertain. Check the sender account Sent Items before trying again.'
-      )
-    } finally {
-      setReplySendingId(null)
-    }
+    window.open(
+      composeUrl.toString(),
+      '_blank',
+      'noopener,noreferrer'
+    )
   }
+
   async function handleViewApplication(application) {
     setSelectedApplication(application)
     setApplicationDetails(null)
@@ -1577,14 +1459,14 @@ async function handleViewPassportPhoto(applicationId) {
                         <p>
                           <strong>Status:</strong>{' '}
                           {reply.delivery_status === 'accepted'
-  ? 'Accepted by Microsoft Graph - delivery not confirmed'
+  ? 'Previous Microsoft Graph send was accepted; delivery was not confirmed'
   : reply.delivery_status === 'failed'
-    ? 'Sending failed - draft retained; retry is available'
+    ? 'Previous Microsoft Graph send failed; use Open in Outlook to send manually'
     : reply.delivery_status === 'sending'
-      ? 'Sending in progress or interrupted - check Sent Items before retrying'
+      ? 'Previous Microsoft Graph send may be in progress; check Sent Items before sending again'
       : reply.delivery_status === 'unknown'
-        ? 'Send outcome uncertain - check Sent Items before retrying'
-        : 'Saved draft - not sent'}
+        ? 'Previous Microsoft Graph send outcome is uncertain; check Sent Items before sending again'
+        : 'Saved draft - not sent through Outlook'}
                         </p>
 
                         <p>
@@ -1594,19 +1476,19 @@ async function handleViewPassportPhoto(applicationId) {
 
                         <p>{reply.message}</p>
 
-                        {['pending', 'failed'].includes(reply.delivery_status) && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleSendEnquiryReply(reply.id)
-                            }
-                            disabled={replySendingId !== null}
-                          >
-                            {replySendingId === String(reply.id)
-                              ? 'Sending...'
-                              : 'Send Reply'}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openEnquiryReplyInOutlook(
+                              reply.recipient_email,
+                              reply.subject,
+                              reply.message
+                            )
+                          }
+                        >
+                          Open in Outlook
+                        </button>
+
                       </div>
                     ))
                   )}
@@ -1643,6 +1525,24 @@ async function handleViewPassportPhoto(applicationId) {
                   maxLength={8000}
                   required
                 />
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    openEnquiryReplyInOutlook(
+                      selectedEnquiry.email,
+                      replySubject,
+                      replyMessage
+                    )
+                  }
+                  disabled={
+                    !selectedEnquiry.email ||
+                    !replySubject.trim() ||
+                    !replyMessage.trim()
+                  }
+                >
+                  Open in Outlook
+                </button>
 
                 <button
                   type="button"
