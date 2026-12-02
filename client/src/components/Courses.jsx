@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import './Courses.css'
 import courses from '../data/courses.js'
 
@@ -17,13 +18,32 @@ function Courses() {
 
       <div className="courses-grid">
         {courses.map((course, index) => (
-          <article className="course-card" key={course.id}>
-            <span className="course-number">
-              {String(index + 1).padStart(2, '0')}
-            </span>
+          <Link
+            to={`/courses/${course.id}`}
+            className="course-card"
+            key={course.id}
+            aria-label={`View ${course.title} course information`}
+          >
+            <div className="course-image">
+              <img
+                src={`/images/${course.id}.jpg`}
+                alt={`${course.title} aviation training`}
+                loading="lazy"
+              />
+            </div>
 
-            <h3>{course.title}</h3>
-          </article>
+            <div className="course-card-content">
+              <span className="course-number">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+
+              <h3>{course.title}</h3>
+
+              <span className="course-card-action">
+                View Course Details →
+              </span>
+            </div>
+          </Link>
         ))}
       </div>
     </section>

@@ -90,7 +90,9 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  background: linear-gradient(145deg, var(--navy), var(--blue));
+  background:
+  linear-gradient(rgba(16, 39, 71, 0.25), rgba(16, 39, 71, 0.78)),
+  url('/images/hero-aviation.jpg') center center / cover no-repeat;
   border-radius: 12px;
   color: var(--white);
 }

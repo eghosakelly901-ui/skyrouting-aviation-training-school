@@ -1,8 +1,10 @@
-import { Routes, Route, Navigate } from 'react-router'
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation } from 'react-router'
 
 import Header from './components/Header.jsx'
 import Home from './pages/Home.jsx'
 import Courses from './components/Courses.jsx'
+import CourseDetails from './pages/CourseDetails.jsx'
 import About from './pages/About.jsx'
 import Admissions from './pages/Admissions.jsx'
 import PaidAdmission from './pages/PaidAdmission.jsx'
@@ -31,6 +33,22 @@ function PublicWebsite() {
 }
 
 function App() {
+  const location = useLocation()
+
+  useEffect(() => {
+    if (!location.hash) return
+
+    const sectionId = decodeURIComponent(location.hash.slice(1))
+    const section = document.getElementById(sectionId)
+
+    if (section) {
+      section.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    }
+  }, [location.pathname, location.hash])
+
   return (
     <Routes>
       <Route
@@ -45,6 +63,10 @@ function App() {
 <Route
   path="/admissions/apply"
   element={<PaidAdmission />}
+/>
+<Route
+  path="/courses/:courseId"
+  element={<CourseDetails />}
 />
 
       <Route

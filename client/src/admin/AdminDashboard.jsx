@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { API_BASE_URL } from '../api.js'
 import PaymentConfirmations from './PaymentConfirmations.jsx'
+import NewsManagement from './NewsManagement.jsx'
 import './AdminDashboard.css'
 
 
@@ -26,6 +27,7 @@ function AdminDashboard() {
   const [archivedEnquiries, setArchivedEnquiries] = useState([])
   const [showArchivedEnquiries, setShowArchivedEnquiries] = useState(false)
  const [paidApplications, setPaidApplications] = useState([])
+const [paidApplicationSearchTerm, setPaidApplicationSearchTerm] = useState('')
 const [applicationsLoading, setApplicationsLoading] = useState(true)
 const [applicationsError, setApplicationsError] = useState('')
 const [selectedApplication, setSelectedApplication] = useState(null)
@@ -808,6 +810,32 @@ async function handleViewPassportPhoto(applicationId) {
 
   return matchesSearch && matchesStatus && matchesCourse
 })
+  const filteredPaidApplications = paidApplications.filter((application) => {
+    const search = paidApplicationSearchTerm.trim().toLowerCase()
+
+    const applicantName = [
+      application.first_name,
+      application.other_names,
+      application.surname,
+    ].filter(Boolean).join(' ')
+
+    const courseName =
+      courseNames[application.selected_course] ||
+      application.selected_course
+
+    return [
+      application.application_number,
+      applicantName,
+      application.email_address,
+      application.mobile_number,
+      application.selected_course,
+      courseName,
+      application.payment_status,
+      application.admission_decision || 'pending',
+    ].some((value) =>
+      String(value || '').toLowerCase().includes(search)
+    )
+  })
 
   if (loading) {
     return (
@@ -1169,6 +1197,20 @@ async function handleViewPassportPhoto(applicationId) {
               {paidApplications.length} application(s)
             </span>
           </div>
+          <div className="admin-filter-field admin-paid-applications-search">
+            <label htmlFor="paid-applications-search">
+              Search Paid Applications
+            </label>
+            <input
+              id="paid-applications-search"
+              type="search"
+              placeholder="Search application number, name, email, phone or course..."
+              value={paidApplicationSearchTerm}
+              onChange={(event) =>
+                setPaidApplicationSearchTerm(event.target.value)
+              }
+            />
+          </div>
 
           {applicationsError && (
             <p className="admin-dashboard-error" role="alert">
@@ -1181,6 +1223,10 @@ async function handleViewPassportPhoto(applicationId) {
           ) : paidApplications.length === 0 ? (
             <p className="admin-empty">
               No paid applications have been submitted yet.
+            </p>
+                   ) : filteredPaidApplications.length === 0 ? (
+            <p className="admin-empty">
+              No matching paid applications found. Try a different search.
             </p>
           ) : (
             <div className="admin-table-wrapper">
@@ -1198,7 +1244,7 @@ async function handleViewPassportPhoto(applicationId) {
                 </thead>
 
                 <tbody>
-                  {paidApplications.map((application) => (
+                  {filteredPaidApplications.map((application) => (
                     <tr key={application.id}>
                       <td>{application.application_number}</td>
 
@@ -1282,7 +1328,7 @@ async function handleViewPassportPhoto(applicationId) {
             </div>
           )}
         </section>
-
+        <NewsManagement />
         {admissionNotification && (
           <section className="admin-enquiries-section admin-admission-notification">
             <div className="admin-section-heading">
@@ -1634,6 +1680,20 @@ async function handleViewPassportPhoto(applicationId) {
             aria-modal="true"
             aria-labelledby="application-modal-title"
           >
+              <div className="admin-application-print-header">
+                <img
+                  src="/images/skyrouting-logo.webp"
+                  alt="Skyrouting Aviation Training School logo"
+                />
+                <div>
+                  <h1>Skyrouting Aviation Training School Ltd/GTE</h1>
+                  <p>
+                    Skyrouting House, Gate 1, Nnamdi Azikiwe International Airport,
+                    Abuja, Nigeria
+                  </p>
+                  <p>CONFIDENTIAL - PAID ADMISSION APPLICATION RECORD</p>
+                </div>
+              </div>
             <div className="admin-modal-heading">
               <div>
                 <h3 id="application-modal-title">
@@ -1646,9 +1706,17 @@ async function handleViewPassportPhoto(applicationId) {
                 </p>
               </div>
 
-              <button
+                            <button
                 type="button"
-                className="admin-modal-close"
+                className="admin-print-button admin-no-print"
+                onClick={() => window.print()}
+                disabled={!applicationDetails}
+              >
+                Print Application
+              </button>
+<button
+                type="button"
+                className="admin-modal-close admin-no-print"
                 onClick={() => {
                   setSelectedApplication(null)
                   setApplicationDetails(null)
@@ -1903,7 +1971,43 @@ async function handleViewPassportPhoto(applicationId) {
                   </div>
                 )}
 
-              </div>
+                              <div className="admin-application-office-use">
+                  <h4>Office Use Only</h4>
+                  <p className="admin-application-office-intro">
+                    Complete this section during the school's admission review.
+                  </p>
+
+                  <p className="admin-application-office-label">
+                    Admission Review / Remarks
+                  </p>
+                  <div className="admin-application-writing-line"></div>
+                  <div className="admin-application-writing-line"></div>
+                  <div className="admin-application-writing-line"></div>
+
+                  <div className="admin-application-office-grid">
+                    <p>
+                      <strong>Received / Checked By:</strong>
+                      <span></span>
+                    </p>
+                    <p>
+                      <strong>Designation:</strong>
+                      <span></span>
+                    </p>
+                    <p>
+                      <strong>Signature:</strong>
+                      <span></span>
+                    </p>
+                    <p>
+                      <strong>Date:</strong>
+                      <span></span>
+                    </p>
+                  </div>
+
+                  <p className="admin-application-confidential-note">
+                    Confidential - For official Skyrouting admissions use only.
+                  </p>
+                </div>
+</div>
             )}
                   </section>
                   </div>

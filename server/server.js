@@ -1,4 +1,4 @@
-require('dotenv').config()
+﻿require('dotenv').config()
 const {
   randomBytes,
   createHash,
@@ -20,6 +20,7 @@ const express = require('express')
 const cors = require('cors')
 const helmet = require('helmet')
 const pool = require('./db')
+const newsRouter = require('./routes/news')
 const admissionPaymentsRouter = require('./routes/admissionPayments')
 const admissionApplicationsRouter = require('./routes/admissionApplications')
 const bankTransferPaymentsRouter = require('./routes/bankTransferPayments')
@@ -28,7 +29,8 @@ const adminPaidApplicationsRouter = require('./routes/adminPaidApplications')
 const adminBankTransferPaymentsRouter = require('./routes/adminBankTransferPayments')
 const adminEnquiryRepliesRouter =
   require('./routes/adminEnquiryReplies')
-
+const adminNewsRouter = require('./routes/adminNews')
+const adminNewsImagesRouter = require('./routes/adminNewsImages')
 const app = express()
 
 app.use(
@@ -128,7 +130,7 @@ app.use('/api/admin', (req, res, next) => {
 
   return next()
 })
-
+app.use('/api/news', newsRouter)
 app.use('/api/admissions/payments', admissionPaymentsRouter)
 app.use('/api/admissions/bank-transfer', bankTransferPaymentsRouter)
 app.use('/api/admissions/applications', admissionApplicationsRouter)
@@ -139,6 +141,8 @@ app.use(
   adminBankTransferPaymentsRouter
 )
 app.use('/api/admin/enquiries', adminEnquiryRepliesRouter)
+app.use('/api/admin/news/images', adminNewsImagesRouter)
+app.use('/api/admin/news', adminNewsRouter)
 
 // Backend and database health check
 app.get('/api/health', async (req, res) => {

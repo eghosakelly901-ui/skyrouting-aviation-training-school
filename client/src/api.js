@@ -1,9 +1,7 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim()
 
-if (!apiBaseUrl) {
-  throw new Error(
-    'VITE_API_BASE_URL is missing. Configure the backend URL.'
-  )
-}
+const apiBaseUrl = import.meta.env.DEV
+  ? configuredApiBaseUrl || 'http://localhost:4000'
+  : ''
 
 export const API_BASE_URL = apiBaseUrl.replace(/\/+$/, '')

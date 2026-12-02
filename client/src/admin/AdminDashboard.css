@@ -845,3 +845,250 @@
     width: 100%;
   }
 }
+
+/* PRINT PAID APPLICATION RECORD */
+
+.admin-print-button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 6px;
+  background: #102747;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-print-button:hover {
+  background: #2475A5;
+}
+
+.admin-print-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-application-print-header {
+  display: none;
+}
+
+.admin-application-office-use {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    min-width: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .admin-modal-backdrop {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    padding: 0 !important;
+    background: transparent !important;
+    z-index: auto !important;
+    visibility: visible !important;
+  }
+
+  .admin-modal-backdrop .admin-application-modal,
+  .admin-modal-backdrop .admin-application-modal * {
+    visibility: visible !important;
+  }
+
+  .admin-application-modal {
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+  }
+
+  .admin-no-print {
+    display: none !important;
+  }
+
+  .admin-application-print-header {
+    display: flex !important;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #102747;
+  }
+
+  .admin-application-print-header img {
+    width: 105px;
+    max-height: 80px;
+    object-fit: contain;
+  }
+
+  .admin-application-print-header h1 {
+    margin: 0 0 5px;
+    color: #102747;
+    font-size: 15pt;
+  }
+
+  .admin-application-print-header p {
+    margin: 3px 0;
+    color: #333333;
+    font-size: 8.5pt;
+  }
+
+  .admin-modal-heading {
+    padding-bottom: 10px;
+  }
+
+  .admin-modal-heading h3 {
+    color: #102747;
+    font-size: 13pt;
+  }
+
+  .admin-modal-heading p {
+    color: #333333;
+  }
+
+  .admin-application-modal .admin-message-details {
+    padding-top: 8px;
+  }
+
+  .admin-application-modal .admin-message-details h4 {
+    margin-top: 17px;
+    margin-bottom: 8px;
+    padding-bottom: 5px;
+    font-size: 10.5pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .admin-application-modal .admin-message-details p {
+    margin: 5px 0;
+    color: #222222;
+    font-size: 9pt;
+    line-height: 1.4;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .admin-application-photo {
+    margin-top: 10px;
+    padding: 0;
+    background: transparent;
+  }
+
+  .admin-application-photo img {
+    max-width: 130px;
+    max-height: 160px;
+    border-radius: 0;
+  }
+
+  .admin-application-office-use {
+    display: block !important;
+    margin-top: 25px;
+    padding-top: 5px;
+    border-top: 1px solid #b8c3d0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .admin-application-office-use h4 {
+    margin-top: 15px !important;
+  }
+
+  .admin-application-office-intro,
+  .admin-application-office-label {
+    font-size: 9pt !important;
+  }
+
+  .admin-application-writing-line {
+    height: 25px;
+    border-bottom: 1px solid #aab4c0;
+  }
+
+  .admin-application-office-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 28px;
+    margin-top: 24px;
+  }
+
+  .admin-application-office-grid p {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin: 0;
+  }
+
+  .admin-application-office-grid span {
+    display: block;
+    height: 18px;
+    border-bottom: 1px solid #aab4c0;
+  }
+
+  .admin-application-confidential-note {
+    margin-top: 20px !important;
+    padding-top: 8px;
+    border-top: 1px solid #dce4ed;
+    font-size: 8pt !important;
+    text-align: center;
+  }
+}
+
+/* PRINT LAYOUT FIX: REMOVE DASHBOARD SPACE */
+
+@media print {
+  body *:not(:has(.admin-application-modal)):not(.admin-application-modal):not(.admin-application-modal *) {
+    display: none !important;
+  }
+
+  body :has(.admin-application-modal) {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+
+  .admin-modal-backdrop {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+
+  .admin-application-modal {
+    display: block !important;
+  }
+
+  .admin-modal-heading,
+  .admin-application-print-header {
+    display: flex !important;
+  }
+
+  .admin-application-office-grid {
+    display: grid !important;
+  }
+}

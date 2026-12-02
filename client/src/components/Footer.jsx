@@ -16,11 +16,11 @@ function Footer() {
 
         <div className="footer-links">
           <h3>Quick Links</h3>
-          <a href="#home">Home</a>
-          <a href="#about">About Us</a>
-          <a href="#courses">Our Courses</a>
-          <a href="#admissions">Admissions</a>
-          <a href="#contact">Contact Us</a>
+          <a href="/#home">Home</a>
+          <a href="/#about">About Us</a>
+          <a href="/#courses">Our Courses</a>
+          <a href="/#admissions">Admissions</a>
+          <a href="/#contact">Contact Us</a>
         </div>
 
         <div className="footer-contact">
