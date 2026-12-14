@@ -1,6 +1,6 @@
 -- SKYROUTING DIGITAL ID CARD REGISTER
 -- Migration: 009_id_card_management
--- Store minimal card snapshots and hashed public verification tokens.
+-- Store minimal card snapshots and hashed versioned verification tokens.
 
 BEGIN;
 
@@ -79,7 +79,7 @@ COMMENT ON TABLE public.id_card_records IS
     'Student and staff identity card register. QR verification tokens are stored only as SHA-256 hashes.';
 
 COMMENT ON COLUMN public.id_card_records.verification_token_hash IS
-    'SHA-256 hash of a random, high-entropy public verification token.';
+    'SHA-256 hash of a versioned HMAC verification token derived from the server-only ID_CARD_QR_SECRET.';
 
 COMMENT ON COLUMN public.id_card_records.photo_storage_path IS
     'Private Supabase storage object path; never exposed by public verification.';
