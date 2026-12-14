@@ -37,23 +37,49 @@ function AdminIdCards() {
     return result
   }, [navigate])
 
+  const loadRegister = useCallback(async () => {
+    const [cardResult, studentResult] = await Promise.all([
+      authFetch(''),
+      authFetch('/eligible-students'),
+    ])
+    setCards(cardResult.cards || [])
+    setStudents(studentResult.students || [])
+  }, [authFetch])
+
   const refresh = useCallback(async () => {
+    setError('')
     try {
-      const [cardResult, studentResult] = await Promise.all([
-        authFetch(''),
-        authFetch('/eligible-students'),
-      ])
-      setError('')
-      setCards(cardResult.cards || [])
-      setStudents(studentResult.students || [])
+      await loadRegister()
     } catch (err) {
       setError(err.message)
     } finally {
       setLoading(false)
     }
-  }, [authFetch])
+  }, [loadRegister])
 
-  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => {
+    let cancelled = false
+
+    Promise.all([
+      authFetch(''),
+      authFetch('/eligible-students'),
+    ])
+      .then(([cardResult, studentResult]) => {
+        if (cancelled) return
+        setCards(cardResult.cards || [])
+        setStudents(studentResult.students || [])
+      })
+      .catch(err => {
+        if (!cancelled) setError(err.message)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [authFetch])
 
   async function issueStudent(event) {
     event.preventDefault()
