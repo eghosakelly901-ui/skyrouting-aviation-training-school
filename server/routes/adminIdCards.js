@@ -131,10 +131,6 @@ function publicSiteUrl() {
   if (!origin) throw new Error('PUBLIC_SITE_URL must be configured for QR verification.')
   return new URL(origin).origin
 }
-function verifyUrl(cardId, version) {
-  const token = makeToken(cardId, version)
-  return `${publicSiteUrl()}/verify-id/${token}`
-}
 function identifyPhoto(buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'jpg'
