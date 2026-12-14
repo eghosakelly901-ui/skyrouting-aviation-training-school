@@ -41,9 +41,7 @@ CREATE TABLE IF NOT EXISTS public.id_card_records (
     is_demo BOOLEAN NOT NULL DEFAULT FALSE,
 
     issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    created_by BIGINT
-        REFERENCES public.admin_users(id)
-        ON DELETE SET NULL,
+    created_by BIGINT,
 
     revoked_at TIMESTAMPTZ,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
