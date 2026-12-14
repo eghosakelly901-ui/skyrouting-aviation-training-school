@@ -98,8 +98,15 @@ function AdminIdCards() {
     setIssued({ ...card, verificationUrl: '' })
     setIssuedPhoto('')
     try {
-      const result = await authFetch(`/${card.id}/photo`)
-      setIssuedPhoto(result.photoUrl)
+      const [photoResult, qrResult] = await Promise.all([
+        authFetch(`/${card.id}/photo`),
+        authFetch(`/${card.id}/refresh-verification`, { method: 'POST' }),
+      ])
+      setIssuedPhoto(photoResult.photoUrl)
+      setIssued(current => current ? {
+        ...current,
+        verificationUrl: qrResult.verificationUrl,
+      } : current)
     } catch (err) { setError(err.message) }
   }
 
