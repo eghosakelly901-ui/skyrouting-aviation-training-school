@@ -214,7 +214,13 @@ async function buildCardPdf(card) {
 
   const front = pages[0]
   const regular = await pdf.embedFont(StandardFonts.Helvetica)
-  const qrUrl = verifyUrl(card.id, card.verification_version)
+  const qrToken = makeToken(card.id, card.verification_version)
+  if (hashToken(qrToken) !== card.verification_token_hash) {
+    const error = new Error('The QR secret does not match this ID record. Restore the original ID_CARD_QR_SECRET before printing or renewing cards.')
+    error.statusCode = 409
+    throw error
+  }
+  const qrUrl = `${publicSiteUrl()}/verify-id/${qrToken}`
   const [photo, qrBytes] = await Promise.all([
     signedPhotoBytes(card.photo_storage_path),
     QRCode.toBuffer(qrUrl, {
@@ -569,7 +575,7 @@ router.get('/:id/pdf', async (req, res) => {
     const result = await pool.query(
       `SELECT id, holder_type, card_number, full_name, programme, level,
               designation, department, photo_storage_path, valid_until,
-              status, is_demo, verification_version
+              status, is_demo, verification_version, verification_token_hash
        FROM public.id_card_records
        WHERE id = $1`,
       [id]
