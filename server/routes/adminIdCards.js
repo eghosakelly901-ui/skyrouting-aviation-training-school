@@ -45,7 +45,7 @@ function isBossDemoDeployment() {
 
   try {
     return new URL(process.env.ID_CARD_DEMO_ALLOWED_ORIGIN).origin ===
-      'https://skyrouting-aviation-training-school.vercel.app'
+      'https://skyrouting-aviation-training-school-git-boss-demo-kelly-7c27.vercel.app'
   } catch {
     return false
   }
@@ -62,7 +62,7 @@ function demoModeEnabled() {
     const allowedOrigin = new URL(process.env.ID_CARD_DEMO_ALLOWED_ORIGIN).origin
     const publicOrigin = new URL(process.env.PUBLIC_SITE_URL).origin
     return allowedOrigin === publicOrigin &&
-      allowedOrigin === 'https://skyrouting-aviation-training-school.vercel.app'
+      allowedOrigin === 'https://skyrouting-aviation-training-school-git-boss-demo-kelly-7c27.vercel.app'
   } catch {
     return false
   }
