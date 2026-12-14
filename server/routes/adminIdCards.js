@@ -9,6 +9,7 @@ const fs = require('node:fs/promises')
 const path = require('node:path')
 const { PDFDocument, StandardFonts, rgb, PDFName } = require('pdf-lib')
 const QRCode = require('qrcode')
+const sharp = require('sharp')
 const { createClient } = require('@supabase/supabase-js')
 const pool = require('../db')
 const { requireAdmin } = require('../auth')
@@ -127,12 +128,21 @@ async function signedPhotoBytes(photoPath) {
   if (error || !data) throw error || new Error('ID photograph was not found.')
   const bytes = Buffer.from(await data.arrayBuffer())
   const type = identifyPhoto(bytes)
-  if (!type) {
-    const unsupported = new Error('This passport photograph is not a supported JPEG or PNG. Replace it with a JPEG or PNG image before printing the ID card.')
+  if (type) return { bytes, type }
+
+  // The admissions form also accepts WebP. Convert its private stored image
+  // to PNG only in memory so the original stored photograph is unchanged.
+  try {
+    const converted = await sharp(bytes, { limitInputPixels: 25_000_000 })
+      .rotate()
+      .png()
+      .toBuffer()
+    return { bytes: converted, type: 'png' }
+  } catch {
+    const unsupported = new Error('This passport photograph could not be converted for ID card printing. Replace it with a JPEG or PNG image.')
     unsupported.statusCode = 422
     throw unsupported
   }
-  return { bytes, type }
 }
 function fitText(page, value, font, maxWidth, x, y, color) {
   let content = String(value || '').trim()
