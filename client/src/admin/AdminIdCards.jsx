@@ -94,6 +94,42 @@ function AdminIdCards() {
     } catch (err) { setError(err.message) }
   }
 
+  async function renewCard(card) {
+    const currentDate = String(card.valid_until).slice(0, 10)
+    const nextDate = window.prompt(
+      `Enter the new expiry date for ${card.card_number} (YYYY-MM-DD). The old printed QR will stop working.`,
+      currentDate
+    )
+    if (nextDate === null) return
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+      setError('Enter the expiry date in YYYY-MM-DD format.')
+      return
+    }
+    try {
+      const result = await authFetch(`/${card.id}/renew`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ validUntil: nextDate }),
+      })
+      setNotice(result.message)
+      await refresh()
+      await downloadPdf(card)
+    } catch (err) { setError(err.message) }
+  }
+
+  async function replaceQr(card) {
+    const confirmed = window.confirm(
+      `Replace the QR code for ${card.card_number}? All previously printed copies will stop verifying.`
+    )
+    if (!confirmed) return
+    try {
+      const result = await authFetch(`/${card.id}/refresh-verification`, { method: 'POST' })
+      setNotice('A new verification QR has been created. Download and print the replacement card.')
+      await downloadPdf(card)
+      await refresh()
+    } catch (err) { setError(err.message) }
+  }
+
   async function showCard(card) {
     setIssued({ ...card })
     setIssuedPhoto('')
@@ -203,7 +239,15 @@ function AdminIdCards() {
             <td>{card.card_number}</td><td>{card.holder_type}</td><td>{card.full_name}</td>
             <td>{new Date(card.valid_until).toLocaleDateString()}</td>
             <td><span className={card.status === 'active' && !card.is_expired ? 'id-status-active' : 'id-status-inactive'}>{card.status === 'revoked' ? 'Revoked' : card.is_expired ? 'Expired' : 'Active'}</span></td>
-            <td><button className="id-small-button" onClick={() => showCard(card)}>View</button>{card.status === 'active' && <button className="id-small-button danger" onClick={() => revoke(card)}>Deactivate</button>}</td>
+            <td>
+              <button className="id-small-button" onClick={() => showCard(card)}>View</button>
+              <button className="id-small-button" onClick={() => downloadPdf(card)}>PDF</button>
+              {card.status === 'active' && <>
+                <button className="id-small-button" onClick={() => renewCard(card)}>Renew</button>
+                <button className="id-small-button" onClick={() => replaceQr(card)}>Replace QR</button>
+                <button className="id-small-button danger" onClick={() => revoke(card)}>Deactivate</button>
+              </>}
+            </td>
           </tr>)}</tbody>
         </table></div>
         {!cards.length && <p className="id-muted">No ID cards have been issued yet.</p>}
