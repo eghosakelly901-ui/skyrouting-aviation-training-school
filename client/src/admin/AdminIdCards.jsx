@@ -268,41 +268,53 @@ function AdminIdCards() {
 
       {mode === 'students' && <section className="id-panel">
         <h2>Issue a Student ID Card</h2>
-        <p>Only approved, paid, non-demonstration admissions with a saved passport photograph can receive an official card.</p>
-        <form className="id-form" onSubmit={issueStudent}>
-          <label>Approved student
-            <select required value={studentId} onChange={e => setStudentId(e.target.value)}>
-              <option value="">Select an eligible student</option>
-              {students.map(s => <option key={s.id} value={s.id}>{[s.first_name, s.other_names, s.surname].filter(Boolean).join(' ')} — {s.application_number}</option>)}
-            </select>
-          </label>
-          <label>Level
-            <input value={studentLevel} onChange={e => setStudentLevel(e.target.value)} placeholder="e.g. Level 1 / Basic" required />
-          </label>
-          <label>Card valid until
-            <input type="date" value={studentExpiry} onChange={e => setStudentExpiry(e.target.value)} required />
-          </label>
-          <button type="submit" disabled={saving || !students.length}>{saving ? 'Issuing...' : 'Issue Student ID'}</button>
-        </form>
-        {!students.length && <p className="id-muted">No eligible students are available yet. Approve a genuine paid application and ensure it has a passport photograph.</p>}
+        {demoEnabled ? (
+          <p className="id-demo-warning">Official student ID issuance is disabled on this demonstration website. Use the Demo Test Card section to create a sample card.</p>
+        ) : (
+          <>
+            <p>Only approved, paid, non-demonstration admissions with a saved passport photograph can receive an official card.</p>
+            <form className="id-form" onSubmit={issueStudent}>
+              <label>Approved student
+                <select required value={studentId} onChange={e => setStudentId(e.target.value)}>
+                  <option value="">Select an eligible student</option>
+                  {students.map(s => <option key={s.id} value={s.id}>{[s.first_name, s.other_names, s.surname].filter(Boolean).join(' ')} — {s.application_number}</option>)}
+                </select>
+              </label>
+              <label>Level
+                <input value={studentLevel} onChange={e => setStudentLevel(e.target.value)} placeholder="e.g. Level 1 / Basic" required />
+              </label>
+              <label>Card valid until
+                <input type="date" value={studentExpiry} onChange={e => setStudentExpiry(e.target.value)} required />
+              </label>
+              <button type="submit" disabled={saving || !students.length}>{saving ? 'Issuing...' : 'Issue Student ID'}</button>
+            </form>
+            {!students.length && <p className="id-muted">No eligible students are available yet. Approve a genuine paid application and ensure it has a passport photograph.</p>}
+          </>
+        )}
       </section>}
 
       {mode === 'staff' && <section className="id-panel">
         <h2>Register a Staff ID Card</h2>
-        <p>Enter the staff details exactly as approved by the school administration.</p>
-        <form className="id-form" onSubmit={issueStaff}>
-          <label>Full name<input required maxLength="180" value={staff.fullName} onChange={e => setStaff({ ...staff, fullName: e.target.value })} /></label>
-          <label>Designation<input required maxLength="120" value={staff.designation} onChange={e => setStaff({ ...staff, designation: e.target.value })} placeholder="e.g. Training Manager" /></label>
-          <label>Department<input required maxLength="120" value={staff.department} onChange={e => setStaff({ ...staff, department: e.target.value })} placeholder="e.g. Flight Operations" /></label>
-          <label>Card valid until<input required type="date" value={staff.validUntil} onChange={e => setStaff({ ...staff, validUntil: e.target.value })} /></label>
-          <label>Passport photograph<input key={photoInputKey} required type="file" accept="image/jpeg,image/png" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
-          <button type="submit" disabled={saving || !photo}>{saving ? 'Registering...' : 'Register Staff ID'}</button>
-        </form>
+        {demoEnabled ? (
+          <p className="id-demo-warning">Official staff registration is disabled on this demonstration website. Use the Demo Test Card section for sample records.</p>
+        ) : (
+          <>
+            <p>Enter the staff details exactly as approved by the school administration.</p>
+            <form className="id-form" onSubmit={issueStaff}>
+              <label>Full name<input required maxLength="180" value={staff.fullName} onChange={e => setStaff({ ...staff, fullName: e.target.value })} /></label>
+              <label>Designation<input required maxLength="120" value={staff.designation} onChange={e => setStaff({ ...staff, designation: e.target.value })} placeholder="e.g. Training Manager" /></label>
+              <label>Department<input required maxLength="120" value={staff.department} onChange={e => setStaff({ ...staff, department: e.target.value })} /></label>
+              <label>Card valid until<input required type="date" value={staff.validUntil} onChange={e => setStaff({ ...staff, validUntil: e.target.value })} /></label>
+              <label>Passport photograph<input key={photoInputKey} required type="file" accept="image/jpeg,image/png" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
+              <button type="submit" disabled={saving || !photo}>{saving ? 'Registering...' : 'Register Staff ID'}</button>
+            </form>
+          </>
+        )}
       </section>}
 
       {mode === 'demo' && demoEnabled && <section className="id-panel id-demo-panel">
         <h2>Demonstration-only test card</h2>
-        <p className="id-demo-warning">LOCAL TEST MODE ONLY. This card is permanently marked DEMO, has a DEMO- card number, is watermarked on both PDF pages and can never pass QR verification as a valid identity card.</p>
+        <p className="id-demo-warning">BOSS DEMO SITE ONLY. Sample cards are permanently marked DEMO, watermarked on both PDF pages and can never pass QR verification as valid identity cards.</p>
         <form className="id-form" onSubmit={issueDemoStaff}>
           <label>Test name<input required maxLength="180" value={demoStaff.fullName} onChange={e => setDemoStaff({ ...demoStaff, fullName: e.target.value })} /></label>
           <label>Test designation<input required maxLength="120" value={demoStaff.designation} onChange={e => setDemoStaff({ ...demoStaff, designation: e.target.value })} /></label>
