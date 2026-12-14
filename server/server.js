@@ -26,6 +26,8 @@ const bankTransferPaymentsRouter = require('./routes/bankTransferPayments')
 const admissionPassportPhotosRouter = require('./routes/admissionPassportPhotos')
 const adminPaidApplicationsRouter = require('./routes/adminPaidApplications')
 const adminBankTransferPaymentsRouter = require('./routes/adminBankTransferPayments')
+const adminIdCardsRouter = require('./routes/adminIdCards')
+const idCardVerificationRouter = require('./routes/idCardVerification')
 
 const app = express()
 
@@ -120,6 +122,8 @@ app.use(
   '/api/admin/bank-transfer-payments',
   adminBankTransferPaymentsRouter
 )
+app.use('/api/admin/id-cards', adminIdCardsRouter)
+app.use('/api/id-cards', idCardVerificationRouter)
 
 // Backend and database health check
 app.get('/api/health', async (req, res) => {
