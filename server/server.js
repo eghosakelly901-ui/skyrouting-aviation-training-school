@@ -31,6 +31,8 @@ const adminEnquiryRepliesRouter =
   require('./routes/adminEnquiryReplies')
 const adminNewsRouter = require('./routes/adminNews')
 const adminNewsImagesRouter = require('./routes/adminNewsImages')
+const adminIdCardsRouter = require('./routes/adminIdCards')
+const idCardVerificationRouter = require('./routes/idCardVerification')
 const app = express()
 
 app.use(
@@ -143,6 +145,8 @@ app.use(
 app.use('/api/admin/enquiries', adminEnquiryRepliesRouter)
 app.use('/api/admin/news/images', adminNewsImagesRouter)
 app.use('/api/admin/news', adminNewsRouter)
+app.use('/api/admin/id-cards', adminIdCardsRouter)
+app.use('/api/id-cards', idCardVerificationRouter)
 
 // Backend and database health check
 app.get('/api/health', async (req, res) => {
