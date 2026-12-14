@@ -28,18 +28,9 @@ const courseNames = {
   'dangerous-goods': 'Dangerous Goods',
 }
 
-const courseNames = {
-  'flight-dispatch': 'Flight Dispatch',
-  'cabin-crew': 'Cabin Crew',
-  'aviation-management': 'Aviation Management',
-  'helicopter-landing-officers': 'Helicopter Landing Officers',
-  'quality-management': 'Quality Management',
-  'safety-management-system': 'Safety Management System',
-  'radio-telephony': 'Radio Telephony',
-  'search-and-rescue': 'Search and Rescue',
-  'dangerous-goods': 'Dangerous Goods',
-}
+
 const BUCKET_NAME = process.env.SUPABASE_BUCKET_NAME || 'admission-passports'
+const TEMPLATE_BUCKET = process.env.ID_CARD_TEMPLATE_BUCKET || 'id-card-templates'
 const TEMPLATE_DIR = path.join(__dirname, '..', 'id-templates')
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
 
@@ -57,7 +48,7 @@ const upload = multer({
 let supabaseClient
 function storage() {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
-    throw new Error('Private photograph storage is not configured.')
+    throw new Error('Private Supabase storage is not configured.')
   }
   if (!supabaseClient) {
     supabaseClient = createClient(
@@ -114,9 +105,7 @@ function dateOnly(value) {
 function isTodayOrFuture(value) {
   return value >= new Date().toISOString().slice(0, 10)
 }
-function isTodayOrFuture(value) {
-  return value >= new Date().toISOString().slice(0, 10)
-}
+
 function displayDate(value) {
   const day = value instanceof Date
     ? value.toISOString().slice(0, 10)
@@ -187,20 +176,39 @@ function drawField(page, font, rect, value) {
   fitText(page, value, font, x2 - x1 - 3, x1 + 1.5, y1 + 2.1, rgb(0.055, 0.13, 0.31))
 }
 
+async function loadTemplateBytes(templateName) {
+  let storageError
+  try {
+    const { data, error } = await storage().storage.from(TEMPLATE_BUCKET).download(templateName)
+    if (!error && data) return Buffer.from(await data.arrayBuffer())
+    storageError = error
+  } catch (error) {
+    storageError = error
+  }
+
+  // Local development may use the untracked template PDFs. Production must
+  // load these sensitive school designs from a private Supabase bucket.
+  if (process.env.NODE_ENV !== 'production') {
+    try {
+      return await fs.readFile(path.join(TEMPLATE_DIR, templateName))
+    } catch {
+      // Continue and report the private-storage configuration error below.
+    }
+  }
+
+  const unavailable = new Error(
+    `The approved ID template ${templateName} is unavailable in private Supabase Storage bucket "${TEMPLATE_BUCKET}".`
+  )
+  unavailable.statusCode = 503
+  if (storageError) unavailable.cause = storageError
+  throw unavailable
+}
+
 async function buildCardPdf(card) {
   const templateName = card.holder_type === 'staff'
     ? 'SkyRouting_Staff_ID.pdf'
     : 'SkyRouting_Student_ID.pdf'
-  const templatePath = path.join(TEMPLATE_DIR, templateName)
-
-  let templateBytes
-  try {
-    templateBytes = await fs.readFile(templatePath)
-  } catch {
-    const error = new Error(`The approved ID template ${templateName} is missing from server/id-templates.`)
-    error.statusCode = 503
-    throw error
-  }
+  const templateBytes = await loadTemplateBytes(templateName)
 
   const pdf = await PDFDocument.load(templateBytes)
   const pages = pdf.getPages()
