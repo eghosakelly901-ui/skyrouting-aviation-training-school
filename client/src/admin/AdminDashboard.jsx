@@ -772,6 +772,15 @@ async function handleViewPassportPhoto(applicationId) {
             </p>
           </div>
         </div>
+        <div className="admin-section-actions admin-id-card-shortcut">
+          <button
+            type="button"
+            className="admin-refresh-button"
+            onClick={() => navigate('/admin/id-cards')}
+          >
+            Manage Student &amp; Staff ID Cards
+          </button>
+        </div>
 
         {error && (
           <div className="admin-dashboard-error" role="alert">
