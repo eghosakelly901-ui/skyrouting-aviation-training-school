@@ -35,15 +35,28 @@ const TEMPLATE_BUCKET = process.env.ID_CARD_TEMPLATE_BUCKET || 'id-card-template
 const TEMPLATE_DIR = path.join(__dirname, '..', 'id-templates')
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
 
-// Demo card creation is opt-in and only available on a local development server.
-function demoModeEnabled() {
-  if (process.env.ID_CARD_DEMO_MODE !== 'true') return false
-
-  // Local development is allowed when explicitly opted in.
-  if (process.env.NODE_ENV === 'development') return true
-
-  // Hosted demo mode is restricted to this exact public demo origin.
+// Identify the dedicated boss-demo deployment independently from whether
+// its demo-only UI flag is enabled. This keeps official issuance fail-closed.
+function isBossDemoDeployment() {
+  if (process.env.NODE_ENV === 'development') {
+    return process.env.ID_CARD_DEMO_MODE === 'true'
+  }
   if (process.env.NODE_ENV !== 'production') return false
+
+  try {
+    return new URL(process.env.ID_CARD_DEMO_ALLOWED_ORIGIN).origin ===
+      'https://skyrouting-aviation-training-school.vercel.app'
+  } catch {
+    return false
+  }
+}
+
+function demoModeEnabled() {
+  if (!isBossDemoDeployment() || process.env.ID_CARD_DEMO_MODE !== 'true') {
+    return false
+  }
+
+  if (process.env.NODE_ENV === 'development') return true
 
   try {
     const allowedOrigin = new URL(process.env.ID_CARD_DEMO_ALLOWED_ORIGIN).origin
@@ -385,7 +398,7 @@ router.get('/demo/status', (req, res) => {
 })
 
 router.post('/students', async (req, res) => {
-  if (demoModeEnabled()) {
+  if (isBossDemoDeployment()) {
     return res.status(403).json({ message: 'Official student ID issuance is disabled on the boss demonstration website. Use the Demo Test Card section.' })
   }
   const applicationId = Number(req.body?.applicationId)
@@ -469,7 +482,7 @@ router.post('/students', async (req, res) => {
 })
 
 router.post('/staff', (req, res, next) => {
-  if (demoModeEnabled()) {
+  if (isBossDemoDeployment()) {
     return res.status(403).json({ message: 'Official staff ID issuance is disabled on the boss demonstration website. Use the Demo Test Card section.' })
   }
   upload.single('photo')(req, res, (error) => {
