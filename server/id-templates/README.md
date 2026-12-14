@@ -1,12 +1,17 @@
 # SkyRouting ID card PDF templates
 
-Place the sanitized, approved two-page PDF templates in this folder:
+The ID card PDF generator requires these two approved two-page source PDFs in this folder:
 
-- `SkyRouting_Student_ID_Template.pdf`
-- `SkyRouting_Staff_ID_Template.pdf`
+- `SkyRouting_Student_ID.pdf`
+- `SkyRouting_Staff_ID.pdf`
 
-Use the sanitized template files prepared from the approved SkyRouting artwork. The first page is the card front and the second page is the card back.
+Copy the original school artwork PDFs into this folder with those exact file names. The first page is the card front; the second page is the reverse with the school's terms and conditions.
 
-The backend uses the registered text fields, inserts the holder's photograph, replaces the sample QR graphic with a unique verification QR code, removes interactive form actions, and returns a flattened PDF.
+At print time the backend:
+- preserves the original two-page school artwork;
+- removes fillable-field JavaScript and PDF widgets from the generated copy;
+- inserts the registered person's photo and card details;
+- covers the sample QR image and inserts a unique, versioned QR code;
+- keeps the reverse page and its terms and conditions.
 
-Do not commit real completed staff/student ID cards, passport photographs, or personal records in this folder. Only the blank approved templates belong here.
+Do not commit completed cards, passport photographs or real student/staff records. Only the blank approved templates belong here.
