@@ -157,11 +157,10 @@ async function signedPhotoBytes(photoPath) {
   const { data, error } = await storage().storage.from(BUCKET_NAME).download(photoPath)
   if (error || !data) throw error || new Error('ID photograph was not found.')
   const bytes = Buffer.from(await data.arrayBuffer())
-  const type = identifyPhoto(bytes)
-  if (type) return { bytes, type }
 
-  // The admissions form also accepts WebP. Convert its private stored image
-  // to PNG only in memory so the original stored photograph is unchanged.
+  // Normalize JPEG, PNG and older WebP admissions photos to an upright PNG
+  // before embedding. This also applies EXIF orientation and avoids stretching
+  // metadata-rotated photos in the printed ID card.
   try {
     const converted = await sharp(bytes, { limitInputPixels: 25_000_000 })
       .rotate()
@@ -169,7 +168,7 @@ async function signedPhotoBytes(photoPath) {
       .toBuffer()
     return { bytes: converted, type: 'png' }
   } catch {
-    const unsupported = new Error('This passport photograph could not be converted for ID card printing. Replace it with a JPEG or PNG image.')
+    const unsupported = new Error('This passport photograph could not be converted for ID card printing. Replace it with a clear JPEG or PNG image.')
     unsupported.statusCode = 422
     throw unsupported
   }
