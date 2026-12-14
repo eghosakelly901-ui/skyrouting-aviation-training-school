@@ -64,8 +64,14 @@ function AdminIdCards() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ applicationId: Number(studentId), validUntil: studentExpiry, level: studentLevel }),
       })
-      setIssued({ ...result.card, verificationUrl: result.verificationUrl })
+      setIssued({ ...result.card })
       setNotice(result.message)
+      try {
+        const photoResult = await authFetch(`/${result.card.id}/photo`)
+        setIssuedPhoto(photoResult.photoUrl)
+      } catch (photoError) {
+        setError(`ID created, but its photo preview could not be loaded: ${photoError.message}`)
+      }
       await refresh()
     } catch (err) { setError(err.message) } finally { setSaving(false) }
   }
@@ -78,8 +84,14 @@ function AdminIdCards() {
       Object.entries(staff).forEach(([key, value]) => body.append(key, value))
       body.append('photo', photo)
       const result = await authFetch('/staff', { method: 'POST', body })
-      setIssued({ ...result.card, verificationUrl: result.verificationUrl })
+      setIssued({ ...result.card })
       setNotice(result.message)
+      try {
+        const photoResult = await authFetch(`/${result.card.id}/photo`)
+        setIssuedPhoto(photoResult.photoUrl)
+      } catch (photoError) {
+        setError(`ID created, but its photo preview could not be loaded: ${photoError.message}`)
+      }
       setStaff(emptyStaff); setPhoto(null); setPhotoInputKey(value => value + 1)
       await refresh()
     } catch (err) { setError(err.message) } finally { setSaving(false) }
@@ -123,7 +135,7 @@ function AdminIdCards() {
     )
     if (!confirmed) return
     try {
-      const result = await authFetch(`/${card.id}/refresh-verification`, { method: 'POST' })
+      await authFetch(`/${card.id}/refresh-verification`, { method: 'POST' })
       setNotice('A new verification QR has been created. Download and print the replacement card.')
       await downloadPdf(card)
       await refresh()
