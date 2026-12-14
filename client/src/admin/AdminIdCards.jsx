@@ -95,23 +95,41 @@ function AdminIdCards() {
   }
 
   async function showCard(card) {
-    setIssued({ ...card, verificationUrl: '' })
+    setIssued({ ...card })
     setIssuedPhoto('')
     try {
-      const [photoResult, qrResult] = await Promise.all([
-        authFetch(`/${card.id}/photo`),
-        authFetch(`/${card.id}/refresh-verification`, { method: 'POST' }),
-      ])
-      setIssuedPhoto(photoResult.photoUrl)
-      setIssued(current => current ? {
-        ...current,
-        verificationUrl: qrResult.verificationUrl,
-      } : current)
+      const result = await authFetch(`/${card.id}/photo`)
+      setIssuedPhoto(result.photoUrl)
     } catch (err) { setError(err.message) }
   }
 
-  function qrUrl(url) {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=4&data=${encodeURIComponent(url)}`
+  async function downloadPdf(card) {
+    setError('')
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/admin/id-cards/${card.id}/pdf`,
+        { credentials: 'include' }
+      )
+      if (response.status === 401) {
+        navigate('/admin/login', { replace: true })
+        return
+      }
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({}))
+        throw new Error(result.message || 'Unable to generate the ID card PDF.')
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${card.card_number}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   if (loading) return <main className="id-admin-loading">Loading ID card register...</main>
@@ -192,7 +210,7 @@ function AdminIdCards() {
       </section>}
 
       {issued && <section className="id-panel id-issued-panel">
-        <div className="id-register-heading"><div><h2>Card issued / selected</h2><p>Verification link and print preview.</p></div><button onClick={() => window.print()}>Print card</button></div>
+        <div className="id-register-heading"><div><h2>Card issued / selected</h2><p>Verification link and print preview.</p></div><button onClick={() => downloadPdf(issued)}>Download official 2-page PDF</button></div>
         <div className="id-card-preview">
           <div className="id-card-front">
             <div className="id-card-brand"><strong>SKYROUTING</strong><span>AVIATION TRAINING SCHOOL LTD/GTE</span><small>TRAIN • PREPARE • TAKE OFF</small></div>
@@ -204,12 +222,12 @@ function AdminIdCards() {
                 <span>Valid until: {new Date(issued.valid_until).toLocaleDateString()}</span>
               </div>
             </div>
-            {issued.verificationUrl && <div className="id-card-qr"><img src={qrUrl(issued.verificationUrl)} alt="Unique ID verification QR code" /><small>SCAN TO VERIFY</small></div>}
+            <div className="id-card-qr"><small>Unique verification QR is embedded in the official PDF.</small></div>
             <footer>Skyrouting Aviation House, Gate 1, Nnamdi Azikiwe International Airport, Abuja, Nigeria</footer>
           </div>
           <div className="id-card-back"><h3>SKYROUTING</h3><h4>TERMS AND CONDITIONS</h4><ol><li>This ID card is the property of SkyRouting Aviation Training School Ltd/GTE.</li><li>It must be presented on request by authorised personnel.</li><li>Loss or damage should be reported immediately to Management.</li><li>Misuse of this ID card may lead to disciplinary action.</li><li>This ID card is non-transferable.</li></ol><strong>Professionalism in Aviation Training</strong></div>
         </div>
-        {issued.verificationUrl && <p className="id-verify-link">Verification page: <a href={issued.verificationUrl} target="_blank" rel="noreferrer">{issued.verificationUrl}</a></p>}
+        <p className="id-verify-link">The downloaded PDF uses the original two-sided school template and contains this card's current QR verification code.</p>
       </section>}
     </main>
   )
