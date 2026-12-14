@@ -11,6 +11,7 @@ function AdminIdCards() {
   const [students, setStudents] = useState([])
   const [staff, setStaff] = useState(emptyStaff)
   const [photo, setPhoto] = useState(null)
+  const [photoInputKey, setPhotoInputKey] = useState(0)
   const [studentId, setStudentId] = useState('')
   const [studentLevel, setStudentLevel] = useState('')
   const [studentExpiry, setStudentExpiry] = useState('')
@@ -79,8 +80,7 @@ function AdminIdCards() {
       const result = await authFetch('/staff', { method: 'POST', body })
       setIssued({ ...result.card, verificationUrl: result.verificationUrl })
       setNotice(result.message)
-      setStaff(emptyStaff); setPhoto(null)
-      event.currentTarget.reset()
+      setStaff(emptyStaff); setPhoto(null); setPhotoInputKey(value => value + 1)
       await refresh()
     } catch (err) { setError(err.message) } finally { setSaving(false) }
   }
@@ -190,7 +190,7 @@ function AdminIdCards() {
           <label>Designation<input required maxLength="120" value={staff.designation} onChange={e => setStaff({ ...staff, designation: e.target.value })} placeholder="e.g. Training Manager" /></label>
           <label>Department<input required maxLength="120" value={staff.department} onChange={e => setStaff({ ...staff, department: e.target.value })} placeholder="e.g. Flight Operations" /></label>
           <label>Card valid until<input required type="date" value={staff.validUntil} onChange={e => setStaff({ ...staff, validUntil: e.target.value })} /></label>
-          <label>Passport photograph<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
+          <label>Passport photograph<input key={photoInputKey} required type="file" accept="image/jpeg,image/png" onChange={e => setPhoto(e.target.files?.[0] || null)} /></label>
           <button type="submit" disabled={saving || !photo}>{saving ? 'Registering...' : 'Register Staff ID'}</button>
         </form>
       </section>}
