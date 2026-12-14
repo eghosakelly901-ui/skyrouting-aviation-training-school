@@ -609,6 +609,13 @@ async function handleViewPassportPhoto(applicationId) {
               Manage and monitor student admission enquiries.
             </p>
           </div>
+          <button
+            type="button"
+            className="admin-refresh-button"
+            onClick={() => navigate('/admin/id-cards')}
+          >
+            Manage Student &amp; Staff ID Cards
+          </button>
         </div>
 
         {error && (
