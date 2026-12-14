@@ -164,6 +164,7 @@ async function signedPhotoBytes(photoPath) {
   try {
     const converted = await sharp(bytes, { limitInputPixels: 25_000_000 })
       .rotate()
+      .resize(820, 1000, { fit: 'cover', position: 'centre' })
       .png()
       .toBuffer()
     return { bytes: converted, type: 'png' }
