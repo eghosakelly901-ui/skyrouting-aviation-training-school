@@ -34,6 +34,11 @@ const TEMPLATE_BUCKET = process.env.ID_CARD_TEMPLATE_BUCKET || 'id-card-template
 const TEMPLATE_DIR = path.join(__dirname, '..', 'id-templates')
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
 
+// Demo card creation is opt-in and only available on a local development server.
+function demoModeEnabled() {
+  return process.env.NODE_ENV === 'development' && process.env.ID_CARD_DEMO_MODE === 'true'
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_PHOTO_SIZE, files: 1 },
@@ -85,12 +90,13 @@ function makeToken(cardId, version) {
 function hashToken(token) {
   return createHash('sha256').update(token).digest('hex')
 }
-function makeCardNumber(type, sequence) {
+function makeCardNumber(type, sequence, isDemo = false) {
   const year = new Date().getFullYear()
   const serial = String(sequence).padStart(5, '0')
+  const prefix = isDemo ? 'DEMO-' : ''
   return type === 'student'
-    ? `SKY-STU-${year}-${serial}`
-    : `SKY-STF-${year}-${serial}`
+    ? `${prefix}SKY-STU-${year}-${serial}`
+    : `${prefix}SKY-STF-${year}-${serial}`
 }
 function text(value, max = 180) {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
@@ -282,10 +288,34 @@ async function buildCardPdf(card) {
     drawField(front, regular, [121.6349, 87.79292, 169.7003], displayDate(card.valid_until))
   }
 
+  // Demo records must remain unmistakably non-official on both sides of the PDF.
+  if (card.is_demo) {
+    const warningFont = await pdf.embedFont(StandardFonts.HelveticaBold)
+    for (const page of pages) {
+      const { width } = page.getSize()
+      page.drawRectangle({
+        x: 0,
+        y: 0,
+        width,
+        height: 15,
+        color: rgb(0.72, 0.04, 0.04),
+      })
+      page.drawText('DEMONSTRATION ONLY - NOT VALID FOR IDENTIFICATION', {
+        x: 5,
+        y: 4.2,
+        size: 6.1,
+        font: warningFont,
+        color: rgb(1, 1, 1),
+      })
+    }
+  }
+
   // The approved reverse page, including the school's terms, is preserved.
-  pdf.setTitle(`SkyRouting ${card.holder_type} ID card - ${card.card_number}`)
+  pdf.setTitle(`SkyRouting ${card.is_demo ? 'DEMONSTRATION ' : ''}${card.holder_type} ID card - ${card.card_number}`)
   pdf.setAuthor('SkyRouting Aviation Training School Ltd/GTE')
-  pdf.setSubject('Official ID card - scan the QR code to verify current validity.')
+  pdf.setSubject(card.is_demo
+    ? 'DEMONSTRATION ONLY - NOT VALID FOR IDENTIFICATION.'
+    : 'Official ID card - scan the QR code to verify current validity.')
   pdf.setCreator('SkyRouting Digital ID Management')
   return Buffer.from(await pdf.save({ useObjectStreams: false }))
 }
@@ -332,6 +362,10 @@ router.get('/eligible-students', async (req, res) => {
     console.error('Eligible student list error:', error.message)
     return res.status(500).json({ message: 'Unable to retrieve eligible students.' })
   }
+})
+
+router.get('/demo/status', (req, res) => {
+  return res.json({ enabled: demoModeEnabled() })
 })
 
 router.post('/students', async (req, res) => {
@@ -481,6 +515,89 @@ router.post('/staff', (req, res, next) => {
     await removePhoto(photoPath)
     console.error('Staff ID issue error:', error.message)
     return res.status(500).json({ message: 'Unable to register the staff ID. Check ID_CARD_QR_SECRET and database migration 010.' })
+  } finally {
+    if (client) client.release()
+  }
+})
+
+router.post('/demo/staff', (req, res, next) => {
+  if (!demoModeEnabled()) {
+    return res.status(404).json({ message: 'Local demonstration card testing is disabled.' })
+  }
+  upload.single('photo')(req, res, (error) => {
+    if (error) {
+      return res.status(error.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
+        message: error.code === 'LIMIT_FILE_SIZE'
+          ? 'Photograph must not exceed 5 MB.'
+          : error.message,
+      })
+    }
+    return next()
+  })
+}, async (req, res) => {
+  if (!demoModeEnabled()) {
+    return res.status(404).json({ message: 'Local demonstration card testing is disabled.' })
+  }
+
+  const fullName = text(req.body?.fullName)
+  const designation = text(req.body?.designation, 120)
+  const department = text(req.body?.department, 120)
+  const validUntil = dateOnly(req.body?.validUntil)
+  if (!fullName || !designation || !department || !validUntil || !isTodayOrFuture(validUntil) || !req.file) {
+    return res.status(400).json({ message: 'Complete all demo details and attach a passport photograph.' })
+  }
+
+  const photoType = identifyPhoto(req.file.buffer)
+  if (!photoType || (photoType === 'jpg' && req.file.mimetype !== 'image/jpeg') ||
+      (photoType === 'png' && req.file.mimetype !== 'image/png')) {
+    return res.status(400).json({ message: 'The uploaded file is not a valid JPEG or PNG photograph.' })
+  }
+
+  let photoPath
+  let client
+  try {
+    idSecret()
+    const id = randomUUID()
+    photoPath = `demo-id-photos/${id}.${photoType}`
+    const uploaded = await storage().storage.from(BUCKET_NAME).upload(photoPath, req.file.buffer, {
+      contentType: photoType === 'jpg' ? 'image/jpeg' : 'image/png',
+      cacheControl: '3600',
+      upsert: false,
+    })
+    if (uploaded.error) throw uploaded.error
+
+    client = await pool.connect()
+    await client.query('BEGIN')
+    const cardIdResult = await client.query(
+      "SELECT nextval(pg_get_serial_sequence('public.id_card_records', 'id')) AS id"
+    )
+    const cardId = cardIdResult.rows[0].id
+    const seq = await client.query("SELECT nextval('public.staff_id_card_number_seq') AS n")
+    const cardNumber = makeCardNumber('staff', seq.rows[0].n, true)
+    const version = 1
+    const token = makeToken(cardId, version)
+
+    const result = await client.query(
+      `INSERT INTO public.id_card_records
+       (id, holder_type, card_number, full_name, designation, department,
+        photo_storage_path, valid_until, verification_token_hash, verification_version,
+        is_demo, created_by)
+       VALUES ($1, 'staff', $2, $3, $4, $5, $6, $7, $8, $9, TRUE, $10)
+       RETURNING id, holder_type, card_number, full_name, designation, department,
+                 valid_until, status, is_demo, issued_at`,
+      [cardId, cardNumber, fullName, designation, department, photoPath,
+        validUntil, hashToken(token), version, req.admin.id]
+    )
+    await client.query('COMMIT')
+    return res.status(201).json({
+      message: 'Demonstration card created. It is permanently marked as non-official and cannot pass QR verification.',
+      card: result.rows[0],
+    })
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {})
+    await removePhoto(photoPath)
+    console.error('Demo staff ID creation error:', error.message)
+    return res.status(500).json({ message: 'Unable to create the demonstration card. Check local storage and ID-card configuration.' })
   } finally {
     if (client) client.release()
   }
