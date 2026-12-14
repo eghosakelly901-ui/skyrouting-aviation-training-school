@@ -49,7 +49,9 @@ Add these values to the backend environment (Render for the hosted API). Never c
   `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`
 - `PUBLIC_SITE_URL`: the official public frontend origin, for example `https://skyrouting-aviation-training-school.vercel.app`.
 
-The QR secret must remain unchanged for the lifetime of the issued QR codes. Changing it makes newly generated QR codes differ from the hashes already stored in the database. Keep a secure backup of it. Use a separate secret for local testing and production.\n\nThe backend also needs its existing private Supabase settings:
+The QR secret must remain unchanged for the lifetime of the issued QR codes. Changing it makes newly generated QR codes differ from the hashes already stored in the database. Keep a secure backup of it. Use a separate secret for local testing and production.
+
+The backend also needs its existing private Supabase settings:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 - `SUPABASE_BUCKET_NAME` (defaults to `admission-passports`)
