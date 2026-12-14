@@ -15,6 +15,18 @@ const pool = require('../db')
 const { requireAdmin } = require('../auth')
 
 const router = express.Router()
+
+const courseNames = {
+  'flight-dispatch': 'Flight Dispatch',
+  'cabin-crew': 'Cabin Crew',
+  'aviation-management': 'Aviation Management',
+  'helicopter-landing-officers': 'Helicopter Landing Officers',
+  'quality-management': 'Quality Management',
+  'safety-management-system': 'Safety Management System',
+  'radio-telephony': 'Radio Telephony',
+  'search-and-rescue': 'Search and Rescue',
+  'dangerous-goods': 'Dangerous Goods',
+}
 const BUCKET_NAME = process.env.SUPABASE_BUCKET_NAME || 'admission-passports'
 const TEMPLATE_DIR = path.join(__dirname, '..', 'id-templates')
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
@@ -86,6 +98,9 @@ function dateOnly(value) {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
     ? null
     : value
+}
+function isTodayOrFuture(value) {
+  return value >= new Date().toISOString().slice(0, 10)
 }
 function displayDate(value) {
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00.000Z`)
@@ -184,7 +199,6 @@ async function buildCardPdf(card) {
 
   const front = pages[0]
   const regular = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
   const qrUrl = verifyUrl(card.id, card.verification_version)
   const [photo, qrBytes] = await Promise.all([
     signedPhotoBytes(card.photo_storage_path),
@@ -296,7 +310,7 @@ router.post('/students', async (req, res) => {
   const applicationId = Number(req.body?.applicationId)
   const validUntil = dateOnly(req.body?.validUntil)
   const level = text(req.body?.level, 120)
-  if (!Number.isSafeInteger(applicationId) || applicationId < 1 || !validUntil) {
+  if (!Number.isSafeInteger(applicationId) || applicationId < 1 || !validUntil || !isTodayOrFuture(validUntil)) {
     return res.status(400).json({ message: 'Select an approved student and a valid expiry date.' })
   }
 
@@ -350,7 +364,7 @@ router.post('/students', async (req, res) => {
     const version = 1
     const token = makeToken(cardId, version)
     const fullName = [student.first_name, student.other_names, student.surname].filter(Boolean).join(' ')
-    const programme = [student.selected_course, student.course_option].filter(Boolean).join(' - ')
+    const programme = [courseNames[student.selected_course] || student.selected_course, student.course_option].filter(Boolean).join(' - ')
     const result = await client.query(
       `INSERT INTO public.id_card_records
        (id, holder_type, application_id, card_number, full_name, programme, level,
@@ -389,7 +403,7 @@ router.post('/staff', (req, res, next) => {
   const designation = text(req.body?.designation, 120)
   const department = text(req.body?.department, 120)
   const validUntil = dateOnly(req.body?.validUntil)
-  if (!fullName || !designation || !department || !validUntil || !req.file) {
+  if (!fullName || !designation || !department || !validUntil || !isTodayOrFuture(validUntil) || !req.file) {
     return res.status(400).json({ message: 'Complete all staff details and attach a passport photograph.' })
   }
 
