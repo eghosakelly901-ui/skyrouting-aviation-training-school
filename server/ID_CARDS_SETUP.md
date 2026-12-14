@@ -33,10 +33,13 @@ This installs `pdf-lib` and `qrcode` and refreshes `server/package-lock.json`.
 
 Apply the migrations in numeric order using the SQL console for the same PostgreSQL database configured for the Skyrouting backend:
 
-1. `server/migrations/009_id_card_management.sql`
-2. `server/migrations/010_id_card_token_version.sql`
+The backend migration runner applies both files in order:
 
-Do not apply these migrations to a different database or a production database without first taking a backup and confirming the school's approval to store official identity records there.
+```powershell
+npm --prefix .\\server run migrate:id-cards
+```
+
+Run this first against your local development database only, after taking a backup. Do not run it against a production or school database until the school has approved the database and official identity records storage.
 
 ## Backend environment
 
@@ -46,7 +49,7 @@ Add these values to the backend environment (Render for the hosted API). Never c
   `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`
 - `PUBLIC_SITE_URL`: the official public frontend origin, for example `https://skyrouting-aviation-training-school.vercel.app`.
 
-The backend also needs its existing private Supabase settings:
+The QR secret must remain unchanged for the lifetime of the issued QR codes. Changing it makes newly generated QR codes differ from the hashes already stored in the database. Keep a secure backup of it. Use a separate secret for local testing and production.\n\nThe backend also needs its existing private Supabase settings:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 - `SUPABASE_BUCKET_NAME` (defaults to `admission-passports`)
