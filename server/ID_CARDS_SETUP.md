@@ -1,0 +1,66 @@
+# SkyRouting Digital ID Card System - Setup
+
+## What is included
+
+- Migration 009 creates the student/staff ID register.
+- Migration 010 adds QR-token versioning for repeat printing and revocation.
+- `/api/admin/id-cards` is protected by the existing administrator session.
+- `/api/id-cards/verify/:token` is the public, read-only QR verification endpoint.
+- `/admin/id-cards` is the administrator interface.
+- `/verify-id/:token` is the public verification page.
+- `GET /api/admin/id-cards/:id/pdf` generates the original two-page ID artwork with card data, photo and QR code.
+
+## Required source artwork
+
+Place the supplied blank two-page PDFs into `server/id-templates`:
+
+- `SkyRouting_Student_ID.pdf`
+- `SkyRouting_Staff_ID.pdf`
+
+Do not use completed ID cards or personal records as templates.
+
+## Dependencies
+
+From the project root, run:
+
+```powershell
+npm --prefix .\server install
+```
+
+This installs `pdf-lib` and `qrcode` and refreshes `server/package-lock.json`.
+
+## Database
+
+Apply the migrations in numeric order using the SQL console for the same PostgreSQL database configured for the Skyrouting backend:
+
+1. `server/migrations/009_id_card_management.sql`
+2. `server/migrations/010_id_card_token_version.sql`
+
+Do not apply these migrations to a different database or a production database without first taking a backup and confirming the school's approval to store official identity records there.
+
+## Backend environment
+
+Add these values to the backend environment (Render for the hosted API). Never commit them to Git:
+
+- `ID_CARD_QR_SECRET`: a random secret of at least 32 bytes. Generate one locally with Node:
+  `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"`
+- `PUBLIC_SITE_URL`: the official public frontend origin, for example `https://skyrouting-aviation-training-school.vercel.app`.
+
+The backend also needs its existing private Supabase settings:
+- `SUPABASE_URL`
+- `SUPABASE_SECRET_KEY`
+- `SUPABASE_BUCKET_NAME` (defaults to `admission-passports`)
+
+The photo bucket must remain private. Do not expose the Supabase service key in frontend environment variables.
+
+## Eligibility and controls
+
+Official student cards are only available for a non-demo application with a successful payment, approved admission decision and stored passport photograph. Staff cards are entered by an authenticated administrator.
+
+Public QR verification shows only the card type, printed name/number, programme or staff role, and expiry date. It never returns date of birth, home address, phone number, email address, passport photograph or application/payment details.
+
+Expired and revoked cards remain in the register but fail verification. Regenerating a QR token invalidates earlier printed copies.
+
+## Deployment caution
+
+The ID system is on the `feature/digital-id-system` branch. It must be tested locally first. Do not merge to `main` or deploy it until the migrations, private storage, secret and official school authorization have been confirmed.
