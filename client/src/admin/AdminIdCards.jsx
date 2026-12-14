@@ -266,7 +266,7 @@ function AdminIdCards() {
       </section>}
 
       {issued && <section className="id-panel id-issued-panel">
-        <div className="id-register-heading"><div><h2>Card issued / selected</h2><p>Verification link and print preview.</p></div><button onClick={() => downloadPdf(issued)}>Download official 2-page PDF</button></div>
+        <div className="id-register-heading"><div><h2>Card issued / selected</h2><p>On-screen preview. Download the PDF to print the original approved card artwork.</p></div><button onClick={() => downloadPdf(issued)}>Download official 2-page PDF</button></div>
         <div className="id-card-preview">
           <div className="id-card-front">
             <div className="id-card-brand"><strong>SKYROUTING</strong><span>AVIATION TRAINING SCHOOL LTD/GTE</span><small>TRAIN • PREPARE • TAKE OFF</small></div>
