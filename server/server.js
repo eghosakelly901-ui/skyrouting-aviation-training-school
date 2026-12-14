@@ -48,8 +48,12 @@ app.use(
 
 const PORT = process.env.PORT || 4000
 
-const CLIENT_ORIGIN =
+const CLIENT_ORIGINS = (
   process.env.CLIENT_ORIGIN || 'http://localhost:5173'
+)
+  .split(',')
+  .map((origin) => new URL(origin.trim()).origin)
+  .filter(Boolean)
 
 const allowedCourses = new Set([
   'flight-dispatch',
@@ -64,7 +68,7 @@ const allowedCourses = new Set([
 ])
 
 app.use(cors({
-  origin: CLIENT_ORIGIN,
+  origin: CLIENT_ORIGINS,
   credentials: true,
 }))
 
@@ -72,7 +76,7 @@ app.use(express.json({ limit: '10kb' }))
 
 // ADMIN CSRF ORIGIN VALIDATION
 // Protect administrator state-changing requests.
-const trustedClientOrigin = new URL(CLIENT_ORIGIN).origin
+const trustedClientOrigins = new Set(CLIENT_ORIGINS)
 
 const adminMutationMethods = new Set([
   'POST',
@@ -104,7 +108,7 @@ app.use('/api/admin', (req, res, next) => {
     })
   }
 
-  if (normalizedOrigin !== trustedClientOrigin) {
+  if (!trustedClientOrigins.has(normalizedOrigin)) {
     return res.status(403).json({
       message: 'This request origin is not authorized.',
     })
