@@ -8,6 +8,7 @@ const router = express.Router()
 // It deliberately excludes contact details, dates of birth, addresses,
 // photographs, application data and internal database identifiers.
 router.get('/verify/:token', async (req, res) => {
+  res.set('Cache-Control', 'no-store, max-age=0')
   const token = typeof req.params.token === 'string'
     ? req.params.token
     : ''
