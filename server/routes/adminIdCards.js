@@ -30,6 +30,7 @@ const courseNames = {
 
 
 const BUCKET_NAME = process.env.SUPABASE_BUCKET_NAME || 'admission-passports'
+const DEMO_PHOTO_BUCKET = process.env.ID_CARD_DEMO_PHOTO_BUCKET || 'id-card-demo-photos'
 const TEMPLATE_BUCKET = process.env.ID_CARD_TEMPLATE_BUCKET || 'id-card-templates'
 const TEMPLATE_DIR = path.join(__dirname, '..', 'id-templates')
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
@@ -138,17 +139,17 @@ function identifyPhoto(buffer) {
   )) return 'png'
   return null
 }
-async function removePhoto(photoPath) {
+async function removePhoto(photoPath, bucketName = BUCKET_NAME) {
   if (!photoPath) return
   try {
-    const { error } = await storage().storage.from(BUCKET_NAME).remove([photoPath])
+    const { error } = await storage().storage.from(bucketName).remove([photoPath])
     if (error) console.error('ID photograph cleanup error:', error.message)
   } catch (error) {
     console.error('ID photograph cleanup error:', error.message)
   }
 }
-async function signedPhotoBytes(photoPath) {
-  const { data, error } = await storage().storage.from(BUCKET_NAME).download(photoPath)
+async function signedPhotoBytes(photoPath, bucketName = BUCKET_NAME) {
+  const { data, error } = await storage().storage.from(bucketName).download(photoPath)
   if (error || !data) throw error || new Error('ID photograph was not found.')
   const bytes = Buffer.from(await data.arrayBuffer())
 
@@ -235,7 +236,7 @@ async function buildCardPdf(card) {
   }
   const qrUrl = `${publicSiteUrl()}/verify-id/${qrToken}`
   const [photo, qrBytes] = await Promise.all([
-    signedPhotoBytes(card.photo_storage_path),
+    signedPhotoBytes(card.photo_storage_path, card.is_demo ? DEMO_PHOTO_BUCKET : BUCKET_NAME),
     QRCode.toBuffer(qrUrl, {
       type: 'png',
       width: 320,
@@ -559,7 +560,7 @@ router.post('/demo/staff', (req, res, next) => {
     idSecret()
     const id = randomUUID()
     photoPath = `demo-id-photos/${id}.${photoType}`
-    const uploaded = await storage().storage.from(BUCKET_NAME).upload(photoPath, req.file.buffer, {
+    const uploaded = await storage().storage.from(DEMO_PHOTO_BUCKET).upload(photoPath, req.file.buffer, {
       contentType: photoType === 'jpg' ? 'image/jpeg' : 'image/png',
       cacheControl: '3600',
       upsert: false,
@@ -595,7 +596,7 @@ router.post('/demo/staff', (req, res, next) => {
     })
   } catch (error) {
     if (client) await client.query('ROLLBACK').catch(() => {})
-    await removePhoto(photoPath)
+    await removePhoto(photoPath, DEMO_PHOTO_BUCKET)
     console.error('Demo staff ID creation error:', error.message)
     return res.status(500).json({ message: 'Unable to create the demonstration card. Check local storage and ID-card configuration.' })
   } finally {
@@ -754,11 +755,12 @@ router.get('/:id/photo', async (req, res) => {
   }
   try {
     const found = await pool.query(
-      'SELECT photo_storage_path FROM public.id_card_records WHERE id = $1',
+      'SELECT photo_storage_path, is_demo FROM public.id_card_records WHERE id = $1',
       [id]
     )
     if (!found.rows.length) return res.status(404).json({ message: 'ID card not found.' })
-    const { data, error } = await storage().storage.from(BUCKET_NAME)
+    const photoBucket = found.rows[0].is_demo ? DEMO_PHOTO_BUCKET : BUCKET_NAME
+    const { data, error } = await storage().storage.from(photoBucket)
       .createSignedUrl(found.rows[0].photo_storage_path, 300)
     if (error || !data?.signedUrl) throw error || new Error('Unable to sign photo URL.')
     return res.json({ photoUrl: data.signedUrl, expiresIn: 300 })
