@@ -13,6 +13,8 @@ import ApplicationForm from './components/ApplicationForm.jsx'
 
 import AdminLogin from './admin/AdminLogin.jsx'
 import AdminDashboard from './admin/AdminDashboard.jsx'
+import AdminIdCards from './admin/AdminIdCards.jsx'
+import VerifyId from './pages/VerifyId.jsx'
 
 function PublicWebsite() {
   return (
@@ -50,6 +52,15 @@ function App() {
       <Route
         path="/admin/dashboard"
         element={<AdminDashboard />}
+      />
+
+      <Route
+        path="/admin/id-cards"
+        element={<AdminIdCards />}
+      />
+      <Route
+        path="/verify-id/:token"
+        element={<VerifyId />}
       />
 
       <Route
