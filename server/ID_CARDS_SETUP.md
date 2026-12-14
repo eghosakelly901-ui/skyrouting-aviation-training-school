@@ -72,3 +72,18 @@ Expired and revoked cards remain in the register but fail verification. Regenera
 ## Deployment caution
 
 The ID system is on the `feature/digital-id-system` branch. It must be tested locally first. Do not merge to `main` or deploy it until the migrations, private storage, secret and official school authorization have been confirmed.
+
+
+## Local demonstration-only card testing
+
+A separate demonstration staff-card flow is available only when both conditions are true on the backend:
+- `NODE_ENV=development`
+- `ID_CARD_DEMO_MODE=true`
+
+Add those values only to the local `server/.env` file. Never set the demo flag on Render or any production environment. Restart the local backend after changing the file.
+
+Create a separate **private** Supabase Storage bucket named `id-card-demo-photos` (or set `ID_CARD_DEMO_PHOTO_BUCKET` to another private bucket). Demo portraits are stored there, separately from the real admissions passport-photo bucket. Do not use a production admissions bucket for demo images.
+
+Demo records are stored with `is_demo=TRUE`, use a `DEMO-` card-number prefix, and the generated two-page PDF is stamped on both pages with “DEMONSTRATION ONLY - NOT VALID FOR IDENTIFICATION”. Public QR verification always returns `DEMONSTRATION - NOT OFFICIAL` and `isValid=false` for these records. The normal official student and staff issuance routes are unchanged.
+
+Use synthetic test details and a non-sensitive test portrait. Demo records remain in the local ID register until explicitly deactivated; do not use the demo flow to register real staff.
