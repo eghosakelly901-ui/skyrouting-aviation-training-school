@@ -118,7 +118,10 @@ function isTodayOrFuture(value) {
   return value >= new Date().toISOString().slice(0, 10)
 }
 function displayDate(value) {
-  const date = new Date(`${String(value).slice(0, 10)}T00:00:00.000Z`)
+  const day = value instanceof Date
+    ? value.toISOString().slice(0, 10)
+    : String(value).slice(0, 10)
+  const date = new Date(`${day}T00:00:00.000Z`)
   return new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: '2-digit',
