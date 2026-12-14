@@ -38,12 +38,12 @@ function AdminIdCards() {
   }, [navigate])
 
   const refresh = useCallback(async () => {
-    setError('')
     try {
       const [cardResult, studentResult] = await Promise.all([
         authFetch(''),
         authFetch('/eligible-students'),
       ])
+      setError('')
       setCards(cardResult.cards || [])
       setStudents(studentResult.students || [])
     } catch (err) {
