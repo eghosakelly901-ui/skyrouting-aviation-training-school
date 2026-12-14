@@ -27,16 +27,16 @@ From the project root, run:
 npm --prefix .\server install
 ```
 
-This installs `pdf-lib` and `qrcode` and refreshes `server/package-lock.json`.
+This installs `pdf-lib`, `qrcode` and `sharp`, then refreshes `server/package-lock.json`.
 
 ## Database
 
-Apply the migrations in numeric order using the SQL console for the same PostgreSQL database configured for the Skyrouting backend:
+Run the database migration against the same PostgreSQL database configured for the Skyrouting backend. First take a backup of your local development database:
 
 The backend migration runner applies both files in order:
 
 ```powershell
-npm --prefix .\\server run migrate:id-cards
+npm --prefix .\server run migrate:id-cards
 ```
 
 Run this first against your local development database only, after taking a backup. Do not run it against a production or school database until the school has approved the database and official identity records storage.
