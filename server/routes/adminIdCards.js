@@ -27,6 +27,18 @@ const courseNames = {
   'search-and-rescue': 'Search and Rescue',
   'dangerous-goods': 'Dangerous Goods',
 }
+
+const courseNames = {
+  'flight-dispatch': 'Flight Dispatch',
+  'cabin-crew': 'Cabin Crew',
+  'aviation-management': 'Aviation Management',
+  'helicopter-landing-officers': 'Helicopter Landing Officers',
+  'quality-management': 'Quality Management',
+  'safety-management-system': 'Safety Management System',
+  'radio-telephony': 'Radio Telephony',
+  'search-and-rescue': 'Search and Rescue',
+  'dangerous-goods': 'Dangerous Goods',
+}
 const BUCKET_NAME = process.env.SUPABASE_BUCKET_NAME || 'admission-passports'
 const TEMPLATE_DIR = path.join(__dirname, '..', 'id-templates')
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024
@@ -98,6 +110,9 @@ function dateOnly(value) {
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value
     ? null
     : value
+}
+function isTodayOrFuture(value) {
+  return value >= new Date().toISOString().slice(0, 10)
 }
 function isTodayOrFuture(value) {
   return value >= new Date().toISOString().slice(0, 10)
