@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../api.js'
 import './AdminIdCards.css'
 
 const emptyStaff = { fullName: '', designation: '', department: '', validUntil: '' }
+const emptyDemoStaff = { fullName: 'DEMO PERSON', designation: 'DEMO TRAINEE', department: 'DEMONSTRATION', validUntil: '' }
 
 function AdminIdCards() {
   const navigate = useNavigate()
@@ -11,6 +12,10 @@ function AdminIdCards() {
   const [students, setStudents] = useState([])
   const [staff, setStaff] = useState(emptyStaff)
   const [photo, setPhoto] = useState(null)
+  const [demoEnabled, setDemoEnabled] = useState(false)
+  const [demoStaff, setDemoStaff] = useState(emptyDemoStaff)
+  const [demoPhoto, setDemoPhoto] = useState(null)
+  const [demoPhotoInputKey, setDemoPhotoInputKey] = useState(0)
   const [photoInputKey, setPhotoInputKey] = useState(0)
   const [studentId, setStudentId] = useState('')
   const [studentLevel, setStudentLevel] = useState('')
@@ -63,11 +68,13 @@ function AdminIdCards() {
     Promise.all([
       authFetch(''),
       authFetch('/eligible-students'),
+      authFetch('/demo/status'),
     ])
-      .then(([cardResult, studentResult]) => {
+      .then(([cardResult, studentResult, demoResult]) => {
         if (cancelled) return
         setCards(cardResult.cards || [])
         setStudents(studentResult.students || [])
+        setDemoEnabled(demoResult.enabled === true)
       })
       .catch(err => {
         if (!cancelled) setError(err.message)
@@ -119,6 +126,29 @@ function AdminIdCards() {
         setError(`ID created, but its photo preview could not be loaded: ${photoError.message}`)
       }
       setStaff(emptyStaff); setPhoto(null); setPhotoInputKey(value => value + 1)
+      await refresh()
+    } catch (err) { setError(err.message) } finally { setSaving(false) }
+  }
+
+  async function issueDemoStaff(event) {
+    event.preventDefault()
+    if (!demoEnabled) return
+    setSaving(true); setError(''); setNotice(''); setIssued(null)
+    try {
+      const body = new FormData()
+      Object.entries(demoStaff).forEach(([key, value]) => body.append(key, value))
+      body.append('photo', demoPhoto)
+      const result = await authFetch('/demo/staff', { method: 'POST', body })
+      setIssued({ ...result.card })
+      setIssuedPhoto('')
+      setNotice(result.message)
+      try {
+        const photoResult = await authFetch(`/${result.card.id}/photo`)
+        setIssuedPhoto(photoResult.photoUrl)
+      } catch (photoError) {
+        setError(`Demo card created, but its photo preview could not be loaded: ${photoError.message}`)
+      }
+      setDemoStaff(emptyDemoStaff); setDemoPhoto(null); setDemoPhotoInputKey(value => value + 1)
       await refresh()
     } catch (err) { setError(err.message) } finally { setSaving(false) }
   }
@@ -233,6 +263,7 @@ function AdminIdCards() {
         <button className={mode === 'students' ? 'active' : ''} onClick={() => setMode('students')}>Issue Student ID</button>
         <button className={mode === 'staff' ? 'active' : ''} onClick={() => setMode('staff')}>Register Staff ID</button>
         <button className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>ID Register</button>
+        {demoEnabled && <button className={mode === 'demo' ? 'active' : ''} onClick={() => setMode('demo')}>Demo Test Card</button>}
       </nav>
 
       {mode === 'students' && <section className="id-panel">
@@ -269,12 +300,25 @@ function AdminIdCards() {
         </form>
       </section>}
 
+      {mode === 'demo' && demoEnabled && <section className="id-panel id-demo-panel">
+        <h2>Demonstration-only test card</h2>
+        <p className="id-demo-warning">LOCAL TEST MODE ONLY. This card is permanently marked DEMO, has a DEMO- card number, is watermarked on both PDF pages and can never pass QR verification as a valid identity card.</p>
+        <form className="id-form" onSubmit={issueDemoStaff}>
+          <label>Test name<input required maxLength="180" value={demoStaff.fullName} onChange={e => setDemoStaff({ ...demoStaff, fullName: e.target.value })} /></label>
+          <label>Test designation<input required maxLength="120" value={demoStaff.designation} onChange={e => setDemoStaff({ ...demoStaff, designation: e.target.value })} /></label>
+          <label>Test department<input required maxLength="120" value={demoStaff.department} onChange={e => setDemoStaff({ ...demoStaff, department: e.target.value })} /></label>
+          <label>Test card valid until<input required type="date" value={demoStaff.validUntil} onChange={e => setDemoStaff({ ...demoStaff, validUntil: e.target.value })} /></label>
+          <label>Test photograph<input key={demoPhotoInputKey} required type="file" accept="image/jpeg,image/png" onChange={e => setDemoPhoto(e.target.files?.[0] || null)} /></label>
+          <button type="submit" disabled={saving || !demoPhoto}>{saving ? 'Creating demo...' : 'Create DEMO test card'}</button>
+        </form>
+      </section>}
+
       {mode === 'register' && <section className="id-panel">
         <div className="id-register-heading"><div><h2>Issued ID Cards</h2><p>Expired cards remain in the register and cannot pass verification.</p></div><button onClick={refresh}>Refresh register</button></div>
         <div className="id-table-wrap"><table className="id-table">
           <thead><tr><th>Card number</th><th>Holder</th><th>Name</th><th>Valid until</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{cards.map(card => <tr key={card.id}>
-            <td>{card.card_number}</td><td>{card.holder_type}</td><td>{card.full_name}</td>
+            <td>{card.card_number}{card.is_demo && <small className="id-demo-tag">DEMO</small>}</td><td>{card.holder_type}</td><td>{card.full_name}</td>
             <td>{new Date(card.valid_until).toLocaleDateString()}</td>
             <td><span className={card.status === 'active' && !card.is_expired ? 'id-status-active' : 'id-status-inactive'}>{card.status === 'revoked' ? 'Revoked' : card.is_expired ? 'Expired' : 'Active'}</span></td>
             <td>
@@ -292,10 +336,11 @@ function AdminIdCards() {
       </section>}
 
       {issued && <section className="id-panel id-issued-panel">
-        <div className="id-register-heading"><div><h2>Card issued / selected</h2><p>On-screen preview. Download the PDF to print the original approved card artwork.</p></div><button onClick={() => downloadPdf(issued)}>Download official 2-page PDF</button></div>
+        <div className="id-register-heading"><div><h2>{issued.is_demo ? 'Demonstration card created' : 'Card issued / selected'}</h2><p>{issued.is_demo ? 'This sample is not an official identity document.' : 'On-screen preview. Download the PDF to print the original approved card artwork.'}</p></div><button onClick={() => downloadPdf(issued)}>{issued.is_demo ? 'Download watermarked demo PDF' : 'Download official 2-page PDF'}</button></div>
         <div className="id-card-preview">
-          <div className="id-card-front">
+          <div className={`id-card-front${issued.is_demo ? ' id-card-demo' : ''}`}>
             <div className="id-card-brand"><strong>SKYROUTING</strong><span>AVIATION TRAINING SCHOOL LTD/GTE</span><small>TRAIN • PREPARE • TAKE OFF</small></div>
+            {issued.is_demo && <strong className="id-preview-demo-warning">DEMONSTRATION ONLY — NOT VALID ID</strong>}
             <h3>{issued.holder_type === 'staff' ? 'STAFF ID CARD' : 'STUDENT ID CARD'}</h3>
             <div className="id-card-body">
               <div className="id-card-photo">{issuedPhoto ? <img src={issuedPhoto} alt="ID holder" /> : <span>PHOTO</span>}</div>
@@ -309,7 +354,7 @@ function AdminIdCards() {
           </div>
           <div className="id-card-back"><h3>SKYROUTING</h3><h4>TERMS AND CONDITIONS</h4><ol><li>This ID card is the property of SkyRouting Aviation Training School Ltd/GTE.</li><li>It must be presented on request by authorised personnel.</li><li>Loss or damage should be reported immediately to Management.</li><li>Misuse of this ID card may lead to disciplinary action.</li><li>This ID card is non-transferable.</li></ol><strong>Professionalism in Aviation Training</strong></div>
         </div>
-        <p className="id-verify-link">The downloaded PDF uses the original two-sided school template and contains this card's current QR verification code.</p>
+        <p className="id-verify-link">{issued.is_demo ? 'The QR should display DEMONSTRATION - NOT OFFICIAL. Do not use this sample for identification.' : "The downloaded PDF uses the original two-sided school template and contains this card's current QR verification code."}</p>
       </section>}
     </main>
   )
