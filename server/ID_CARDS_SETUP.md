@@ -55,8 +55,11 @@ The backend also needs its existing private Supabase settings:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY`
 - `SUPABASE_BUCKET_NAME` (defaults to `admission-passports`)
+- `ID_CARD_TEMPLATE_BUCKET` (defaults to `id-card-templates`)
 
-The photo bucket must remain private. Do not expose the Supabase service key in frontend environment variables.
+Create a separate **private** Supabase Storage bucket named `id-card-templates` (or set `ID_CARD_TEMPLATE_BUCKET` to your chosen private bucket). Upload the two blank template PDFs to the bucket root using the exact filenames above. Do not make this bucket public. The local development server can fall back to untracked PDFs in `server/id-templates`; production reads templates only from private storage.
+
+The photo and template buckets must remain private. Do not expose the Supabase service key in frontend environment variables.
 
 ## Eligibility and controls
 
