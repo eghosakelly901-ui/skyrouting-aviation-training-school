@@ -475,6 +475,52 @@ router.post('/:id/refresh-verification', async (req, res) => {
   }
 })
 
+router.patch('/:id/renew', async (req, res) => {
+  const id = Number(req.params.id)
+  const validUntil = dateOnly(req.body?.validUntil)
+  if (!Number.isSafeInteger(id) || id < 1 || !validUntil) {
+    return res.status(400).json({ message: 'Provide a valid card reference and expiry date in YYYY-MM-DD format.' })
+  }
+  if (validUntil < new Date().toISOString().slice(0, 10)) {
+    return res.status(400).json({ message: 'The new expiry date must be today or a future date.' })
+  }
+  let client
+  try {
+    idSecret()
+    client = await pool.connect()
+    await client.query('BEGIN')
+    const found = await client.query(
+      "SELECT id, verification_version FROM public.id_card_records WHERE id = $1 AND status = 'active' FOR UPDATE",
+      [id]
+    )
+    if (!found.rows.length) {
+      await client.query('ROLLBACK')
+      return res.status(404).json({ message: 'Active ID card not found.' })
+    }
+    const version = Number(found.rows[0].verification_version) + 1
+    const token = makeToken(id, version)
+    const updated = await client.query(
+      `UPDATE public.id_card_records
+       SET valid_until = $1, verification_version = $2,
+           verification_token_hash = $3, updated_at = NOW()
+       WHERE id = $4
+       RETURNING id, holder_type, card_number, full_name, valid_until, status`,
+      [validUntil, version, hashToken(token), id]
+    )
+    await client.query('COMMIT')
+    return res.json({
+      message: 'ID card renewed. The previous printed QR code is now invalid; download a new card PDF.',
+      card: updated.rows[0],
+    })
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {})
+    console.error('ID card renewal error:', error.message)
+    return res.status(500).json({ message: 'Unable to renew this ID card.' })
+  } finally {
+    if (client) client.release()
+  }
+})
+
 router.get('/:id/pdf', async (req, res) => {
   const id = Number(req.params.id)
   if (!Number.isSafeInteger(id) || id < 1) {
