@@ -220,6 +220,29 @@ router.post('/staff', (req, res, next) => {
   }
 })
 
+router.post('/:id/refresh-verification', async (req, res) => {
+  const id = Number(req.params.id)
+  if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ message: 'Invalid ID card reference.' })
+  try {
+    const token = makeToken()
+    const result = await pool.query(
+      `UPDATE public.id_card_records
+       SET verification_token_hash = $1, updated_at = NOW()
+       WHERE id = $2 AND status = 'active'
+       RETURNING id, card_number, valid_until`,
+      [hashToken(token), id]
+    )
+    if (!result.rows.length) return res.status(404).json({ message: 'Active ID card not found.' })
+    res.json({
+      card: result.rows[0],
+      verificationUrl: `${process.env.PUBLIC_SITE_URL || process.env.CLIENT_ORIGIN || ''}/verify-id/${token}`,
+    })
+  } catch (error) {
+    console.error('ID card QR refresh error:', error.message)
+    res.status(500).json({ message: 'Unable to refresh the verification QR code.' })
+  }
+})
+
 router.patch('/:id/revoke', async (req, res) => {
   const id = Number(req.params.id)
   if (!Number.isSafeInteger(id) || id < 1) return res.status(400).json({ message: 'Invalid ID card reference.' })
